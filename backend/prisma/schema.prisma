@@ -1,0 +1,138 @@
+// This file defines the tables and their connections in the QYBERON database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// allowed file formats for OpenAPI specifications.
+enum SpecFormat {
+  YAML
+  JSON
+}
+
+// Shows the current status of an API comparison.
+enum DiffStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+// Shows how serious an API change is.
+enum FindingSeverity {
+  BREAKING
+  WARNING
+  INFOnpm run prisma:generate
+}
+
+// Stores user account details.
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  projects Project[]
+
+  @@map("users")
+}
+
+// Stores projects created by users.
+model Project {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  ownerId     String   @map("owner_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  apiServices ApiService[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+  @@map("projects")
+}
+
+// Stores the APIs added to each project.
+model ApiService {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  name        String
+  basePath    String   @map("base_path")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions        ApiVersion[]
+  diffComparisons DiffComparison[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("api_services")
+}
+
+// Stores each uploaded version of an API specification.
+model ApiVersion {
+  id             String     @id @default(uuid()) @db.Uuid
+  apiServiceId   String     @map("api_service_id") @db.Uuid
+  versionTag     String     @map("version_tag")
+  specFormat     SpecFormat @map("spec_format")
+  rawSpecContent String     @map("raw_spec_content") @db.Text
+  specHash       String     @map("spec_hash")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  apiService        ApiService       @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseComparisons   DiffComparison[] @relation("BaseVersion")
+  targetComparisons DiffComparison[] @relation("TargetVersion")
+
+  @@unique([apiServiceId, versionTag])
+  @@index([apiServiceId])
+  @@map("api_versions")
+}
+
+// Stores the results of comparing two versions of an API.
+model DiffComparison {
+  id              String     @id @default(uuid()) @db.Uuid
+  apiServiceId    String     @map("api_service_id") @db.Uuid
+  baseVersionId   String     @map("base_version_id") @db.Uuid
+  targetVersionId String     @map("target_version_id") @db.Uuid
+  status          DiffStatus @default(PENDING)
+  summaryJson     Json?      @map("summary_json")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  apiService    ApiService      @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseVersion   ApiVersion      @relation("BaseVersion", fields: [baseVersionId], references: [id], onDelete: Restrict)
+  targetVersion ApiVersion      @relation("TargetVersion", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  findings      ImpactFinding[]
+
+  @@index([apiServiceId])
+  @@index([baseVersionId, targetVersionId])
+  @@map("diff_comparisons")
+}
+
+// Stores each API change found during a comparison.
+model ImpactFinding {
+  id           String          @id @default(uuid()) @db.Uuid
+  comparisonId String          @map("comparison_id") @db.Uuid
+  severity     FindingSeverity
+  changeType   String          @map("change_type")
+  endpointPath String          @map("endpoint_path")
+  httpMethod   String          @map("http_method")
+  description  String          @db.Text
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  comparison DiffComparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+
+  @@index([comparisonId])
+  @@index([severity])
+  @@map("impact_findings")
+}

@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
+import { checkDatabaseHealth } from './db/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 export interface HealthResponse {
@@ -9,17 +10,44 @@ export interface HealthResponse {
   timestamp: string;
 }
 
-export function createApp(): Express {
+export interface DatabaseHealthResponse {
+  status: 'ok' | 'error';
+  service: 'qyberon-backend';
+  database: 'connected' | 'disconnected';
+  timestamp: string;
+}
+
+export interface AppDependencies {
+  checkDatabase?: () => Promise<boolean>;
+}
+
+// Create the Express app. Allow a custom database check for testing.
+export function createApp(dependencies: AppDependencies = {}): Express {
   const app = express();
+  const checkDatabase = dependencies.checkDatabase ?? checkDatabaseHealth;
 
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
 
+  // Check if the backend server is running.
   app.get('/api/v1/health', (_req: Request, res: Response<HealthResponse>) => {
     res.status(200).json({
       status: 'ok',
       service: 'qyberon-backend',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Check if the backend can connect to the PostgreSQL database.
+  app.get('/api/v1/health/db', async (_req: Request, res: Response<DatabaseHealthResponse>) => {
+    const isConnected = await checkDatabase();
+    const statusCode = isConnected ? 200 : 503;
+
+    res.status(statusCode).json({
+      status: isConnected ? 'ok' : 'error',
+      service: 'qyberon-backend',
+      database: isConnected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
   });

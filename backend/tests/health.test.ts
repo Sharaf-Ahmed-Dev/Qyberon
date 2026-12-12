@@ -30,3 +30,34 @@ describe('GET /api/v1/health', () => {
     });
   });
 });
+
+describe('GET /api/v1/health/db', () => {
+  it('returns HTTP 200 when PostgreSQL connectivity succeeds', async () => {
+    const app = createApp({ checkDatabase: async () => true });
+
+    const response = await request(app).get('/api/v1/health/db');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      status: 'ok',
+      service: 'qyberon-backend',
+      database: 'connected',
+    });
+    expect(typeof response.body.timestamp).toBe('string');
+    expect(Number.isNaN(Date.parse(response.body.timestamp))).toBe(false);
+  });
+
+  it('returns HTTP 503 when PostgreSQL connectivity fails', async () => {
+    const app = createApp({ checkDatabase: async () => false });
+
+    const response = await request(app).get('/api/v1/health/db');
+
+    expect(response.status).toBe(503);
+    expect(response.body).toMatchObject({
+      status: 'error',
+      service: 'qyberon-backend',
+      database: 'disconnected',
+    });
+    expect(typeof response.body.timestamp).toBe('string');
+  });
+});

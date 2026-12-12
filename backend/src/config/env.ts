@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 dotenv.config();
 
-// Check if the server and database settings have valid values.
+// Check if the server, database, and JWT settings have valid values.
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.preprocess(
@@ -18,6 +18,14 @@ const envSchema = z.object({
       (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
       'DATABASE_URL must be a PostgreSQL connection string (postgresql:// or postgres://)'
     ),
+  JWT_SECRET: z
+    .string({ required_error: 'JWT_SECRET is required' })
+    .trim()
+    .min(32, 'JWT_SECRET must be at least 32 characters long'),
+  JWT_EXPIRES_IN: z.preprocess(
+    (value: unknown) => (value === '' || value === undefined ? undefined : value),
+    z.string().trim().min(1).default('7d')
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -38,10 +46,15 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv): Env {
 
 let cachedEnv: Env | null = null;
 
-// load and save the environment settings so they do not need to be checked again.
+// Load and cache validated settings so repeated lookups do not re-parse process.env.
 export function getEnv(): Env {
   if (!cachedEnv) {
     cachedEnv = parseEnv(process.env);
   }
   return cachedEnv;
+}
+
+// Clear the cached settings (used in unit tests that swap process.env values).
+export function resetEnvCache(): void {
+  cachedEnv = null;
 }

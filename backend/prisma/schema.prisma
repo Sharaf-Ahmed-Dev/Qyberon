@@ -27,7 +27,7 @@ enum DiffStatus {
 enum FindingSeverity {
   BREAKING
   WARNING
-  INFOnpm run prisma:generate
+  INFO
 }
 
 // Stores user account details.

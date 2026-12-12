@@ -3,6 +3,8 @@ import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import { checkDatabaseHealth } from './db/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { createAuthRouter } from './modules/auth/auth.routes';
+import { AuthService } from './modules/auth/auth.service';
 
 export interface HealthResponse {
   status: 'ok';
@@ -19,6 +21,7 @@ export interface DatabaseHealthResponse {
 
 export interface AppDependencies {
   checkDatabase?: () => Promise<boolean>;
+  authService?: AuthService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -51,6 +54,8 @@ export function createApp(dependencies: AppDependencies = {}): Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  app.use('/api/v1/auth', createAuthRouter(dependencies.authService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

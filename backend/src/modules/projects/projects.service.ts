@@ -42,3 +42,40 @@ export interface ProjectsService {
 export interface ProjectsServiceDependencies {
   projectRepository?: ProjectRepository;
 }
+
+// Creates the repository to handle project database operations.
+function createPrismaProjectRepository(): ProjectRepository {
+  return {
+    async create(data): Promise<ProjectRecord> {
+      return getPrismaClient().project.create({ data });
+    },
+    async findAllByOwner(ownerId: string): Promise<ProjectRecord[]> {
+      return getPrismaClient().project.findMany({
+        where: { ownerId },
+        orderBy: { createdAt: 'desc' },
+      });
+    },
+    async findByIdAndOwner(projectId: string, ownerId: string): Promise<ProjectRecord | null> {
+      return getPrismaClient().project.findFirst({
+        where: { id: projectId, ownerId },
+      });
+    },
+    async findByNameAndOwner(ownerId: string, name: string): Promise<ProjectRecord | null> {
+      return getPrismaClient().project.findFirst({
+        where: { ownerId, name },
+      });
+    },
+    async update(projectId: string, data): Promise<ProjectRecord> {
+      return getPrismaClient().project.update({
+        where: { id: projectId },
+        data,
+      });
+    },
+    async delete(projectId: string): Promise<void> {
+      await getPrismaClient().project.delete({
+        where: { id: projectId },
+      });
+    },
+  };
+}
+

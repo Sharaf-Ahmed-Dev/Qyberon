@@ -30,6 +30,13 @@ enum FindingSeverity {
   INFO
 }
 
+// These are the environments where a registered API can run.
+enum EnvironmentType {
+  DEV
+  STAGING
+  PROD
+}
+
 // Stores user account details.
 model User {
   id           String    @id @default(uuid()) @db.Uuid
@@ -72,12 +79,29 @@ model ApiService {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  environments    ApiEnvironment[]
   versions        ApiVersion[]
   diffComparisons DiffComparison[]
 
   @@unique([projectId, name])
   @@index([projectId])
   @@map("api_services")
+}
+
+// This table stores the base URL for each API environment (DEV, STAGING, PROD).
+model ApiEnvironment {
+  id           String          @id @default(uuid()) @db.Uuid
+  apiServiceId String          @map("api_service_id") @db.Uuid
+  name         EnvironmentType
+  baseUrl      String          @map("base_url")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  apiService ApiService @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([apiServiceId, name])
+  @@index([apiServiceId])
+  @@map("api_environments")
 }
 
 // Stores each uploaded version of an API specification.

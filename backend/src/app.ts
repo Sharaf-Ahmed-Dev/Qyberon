@@ -3,8 +3,12 @@ import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import { checkDatabaseHealth } from './db/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { createApisRouter } from './modules/apis/apis.routes';
+import { ApisService } from './modules/apis/apis.service';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { createProjectsRouter } from './modules/projects/projects.routes';
+import { ProjectsService } from './modules/projects/projects.service';
 
 export interface HealthResponse {
   status: 'ok';
@@ -22,6 +26,8 @@ export interface DatabaseHealthResponse {
 export interface AppDependencies {
   checkDatabase?: () => Promise<boolean>;
   authService?: AuthService;
+  projectsService?: ProjectsService;
+  apisService?: ApisService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -56,6 +62,8 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   });
 
   app.use('/api/v1/auth', createAuthRouter(dependencies.authService));
+  app.use('/api/v1/projects', createProjectsRouter(dependencies.projectsService));
+  app.use('/api/v1/projects/:projectId/apis', createApisRouter(dependencies.apisService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

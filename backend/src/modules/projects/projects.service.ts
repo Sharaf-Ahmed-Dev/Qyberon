@@ -79,3 +79,49 @@ function createPrismaProjectRepository(): ProjectRepository {
   };
 }
 
+// Creates the service and handles project related business logic.
+export function createProjectsService(
+  dependencies: ProjectsServiceDependencies = {}
+): ProjectsService {
+  const projectRepository = dependencies.projectRepository ?? createPrismaProjectRepository();
+
+  return {
+    async createProject(userId: string, input: CreateProjectInput): Promise<ProjectRecord> {
+      const duplicate = await projectRepository.findByNameAndOwner(userId, input.name);
+      if (duplicate) {
+        throw new AppError('A project with this name already exists', 409, 'PROJECT_NAME_CONFLICT');
+      }
+
+      try {
+        return await projectRepository.create({
+          ownerId: userId,
+          name: input.name,
+          description: input.description ?? null,
+        });
+      } catch (err: unknown) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          throw new AppError(
+            'A project with this name already exists',
+            409,
+            'PROJECT_NAME_CONFLICT'
+          );
+        }
+        throw err;
+      }
+    },
+
+    async listUserProjects(userId: string): Promise<ProjectRecord[]> {
+      return projectRepository.findAllByOwner(userId);
+    },
+
+    async getProjectById(userId: string, projectId: string): Promise<ProjectRecord> {
+      const project = await projectRepository.findByIdAndOwner(projectId, userId);
+      if (!project) {
+        // Returns 404 if the project does not exist or belongs to another user.
+        throw new AppError('Project not found', 404, 'PROJECT_NOT_FOUND');
+      }
+
+      return project;
+    },
+  };
+}

@@ -123,5 +123,52 @@ export function createProjectsService(
 
       return project;
     },
+
+    async updateProject(
+      userId: string,
+      projectId: string,
+      input: UpdateProjectInput
+    ): Promise<ProjectRecord> {
+      const existing = await projectRepository.findByIdAndOwner(projectId, userId);
+      if (!existing) {
+        throw new AppError('Project not found', 404, 'PROJECT_NOT_FOUND');
+      }
+
+      if (input.name !== undefined && input.name !== existing.name) {
+        const duplicate = await projectRepository.findByNameAndOwner(userId, input.name);
+        if (duplicate) {
+          throw new AppError(
+            'A project with this name already exists',
+            409,
+            'PROJECT_NAME_CONFLICT'
+          );
+        }
+      }
+
+      try {
+        return await projectRepository.update(projectId, {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
+        });
+      } catch (err: unknown) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          throw new AppError(
+            'A project with this name already exists',
+            409,
+            'PROJECT_NAME_CONFLICT'
+          );
+        }
+        throw err;
+      }
+    },
+
+    async deleteProject(userId: string, projectId: string): Promise<void> {
+      const existing = await projectRepository.findByIdAndOwner(projectId, userId);
+      if (!existing) {
+        throw new AppError('Project not found', 404, 'PROJECT_NOT_FOUND');
+      }
+
+      await projectRepository.delete(projectId);
+    },
   };
 }

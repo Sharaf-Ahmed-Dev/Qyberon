@@ -60,8 +60,9 @@ model Project {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   apiServices ApiService[]
+  consumers   ConsumerService[]
 
   @@unique([ownerId, name])
   @@index([ownerId])
@@ -78,10 +79,11 @@ model ApiService {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  environments    ApiEnvironment[]
-  versions        ApiVersion[]
-  diffComparisons DiffComparison[]
+  project              Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  environments         ApiEnvironment[]
+  versions             ApiVersion[]
+  diffComparisons      DiffComparison[]
+  endpointDependencies EndpointDependency[]
 
   @@unique([projectId, name])
   @@index([projectId])
@@ -159,4 +161,42 @@ model ImpactFinding {
   @@index([comparisonId])
   @@index([severity])
   @@map("impact_findings")
+}
+
+// Stores the applications or services that use APIs in a project.
+model ConsumerService {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  name         String
+  ownerTeam    String   @map("owner_team")
+  contactEmail String   @map("contact_email")
+  description  String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dependencies EndpointDependency[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("consumer_services")
+}
+
+// Links a consumer service to a specific API endpoint it depends on.
+model EndpointDependency {
+  id                String   @id @default(uuid()) @db.Uuid
+  consumerServiceId String   @map("consumer_service_id") @db.Uuid
+  apiServiceId      String   @map("api_service_id") @db.Uuid
+  httpMethod        String   @map("http_method")
+  endpointPath      String   @map("endpoint_path")
+  notes             String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  consumerService ConsumerService @relation(fields: [consumerServiceId], references: [id], onDelete: Cascade)
+  apiService      ApiService      @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([consumerServiceId, apiServiceId, httpMethod, endpointPath])
+  @@index([consumerServiceId])
+  @@index([apiServiceId])
+  @@map("endpoint_dependencies")
 }

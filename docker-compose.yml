@@ -1,0 +1,45 @@
+# Main Docker Compose setup for QYBERON PostgreSQL and backend API
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qyberon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-qyberon}
+    ports:
+      - "5432:5432"
+    volumes:
+      - qyberon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-qyberon}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: qyberon-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-qyberon}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (32+ chars) in your shell or root .env file}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      OASDIFF_PATH: /usr/local/bin/oasdiff
+      OASDIFF_TIMEOUT_MS: ${OASDIFF_TIMEOUT_MS:-15000}
+    command: sh -c "npx prisma migrate deploy && node dist/server.js"
+
+volumes:
+  qyberon_pgdata:

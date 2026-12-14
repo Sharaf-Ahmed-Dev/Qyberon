@@ -9,6 +9,8 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { createProjectsRouter } from './modules/projects/projects.routes';
 import { ProjectsService } from './modules/projects/projects.service';
+import { createSpecificationsRouter } from './modules/specifications/specifications.routes';
+import { SpecificationsService } from './modules/specifications/specifications.service';
 
 export interface HealthResponse {
   status: 'ok';
@@ -28,6 +30,7 @@ export interface AppDependencies {
   authService?: AuthService;
   projectsService?: ProjectsService;
   apisService?: ApisService;
+  specificationsService?: SpecificationsService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -37,6 +40,12 @@ export function createApp(dependencies: AppDependencies = {}): Express {
 
   app.use(helmet());
   app.use(cors());
+
+  // Allow larger JSON files when uploading API specifications so 2 MB files can be checked.
+  app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/specifications',
+    express.json({ limit: '3mb' })
+  );
   app.use(express.json({ limit: '1mb' }));
 
   // Check if the backend server is running.
@@ -64,6 +73,10 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use('/api/v1/auth', createAuthRouter(dependencies.authService));
   app.use('/api/v1/projects', createProjectsRouter(dependencies.projectsService));
   app.use('/api/v1/projects/:projectId/apis', createApisRouter(dependencies.apisService));
+  app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/specifications',
+    createSpecificationsRouter(dependencies.specificationsService)
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

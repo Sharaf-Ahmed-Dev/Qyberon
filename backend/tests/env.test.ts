@@ -5,7 +5,7 @@ const VALID_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/qybero
 const VALID_JWT_SECRET = 'this-is-a-strong-jwt-secret-with-32-plus-chars';
 
 describe('parseEnv', () => {
-  it('accepts valid PostgreSQL and JWT settings and applies defaults', () => {
+  it('accepts valid PostgreSQL, JWT, and oasdiff settings and applies defaults', () => {
     const env = parseEnv({
       DATABASE_URL: VALID_DATABASE_URL,
       JWT_SECRET: VALID_JWT_SECRET,
@@ -17,17 +17,23 @@ describe('parseEnv', () => {
       DATABASE_URL: VALID_DATABASE_URL,
       JWT_SECRET: VALID_JWT_SECRET,
       JWT_EXPIRES_IN: '7d',
+      OASDIFF_PATH: 'oasdiff',
+      OASDIFF_TIMEOUT_MS: 15000,
     });
   });
 
-  it('allows overriding JWT_EXPIRES_IN', () => {
+  it('allows overriding JWT_EXPIRES_IN, OASDIFF_PATH, and OASDIFF_TIMEOUT_MS', () => {
     const env = parseEnv({
       DATABASE_URL: VALID_DATABASE_URL,
       JWT_SECRET: VALID_JWT_SECRET,
       JWT_EXPIRES_IN: '15m',
+      OASDIFF_PATH: '/usr/local/bin/oasdiff',
+      OASDIFF_TIMEOUT_MS: '30000',
     });
 
     expect(env.JWT_EXPIRES_IN).toBe('15m');
+    expect(env.OASDIFF_PATH).toBe('/usr/local/bin/oasdiff');
+    expect(env.OASDIFF_TIMEOUT_MS).toBe(30000);
   });
 
   it('rejects missing or empty DATABASE_URL', () => {
@@ -51,5 +57,15 @@ describe('parseEnv', () => {
     expect(() =>
       parseEnv({ DATABASE_URL: VALID_DATABASE_URL, JWT_SECRET: 'too-short' })
     ).toThrow(/at least 32 characters/);
+  });
+
+  it('rejects invalid OASDIFF_TIMEOUT_MS values', () => {
+    expect(() =>
+      parseEnv({
+        DATABASE_URL: VALID_DATABASE_URL,
+        JWT_SECRET: VALID_JWT_SECRET,
+        OASDIFF_TIMEOUT_MS: '500',
+      })
+    ).toThrow(/OASDIFF_TIMEOUT_MS/);
   });
 });

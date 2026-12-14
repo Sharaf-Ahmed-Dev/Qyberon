@@ -11,6 +11,8 @@ import { createProjectsRouter } from './modules/projects/projects.routes';
 import { ProjectsService } from './modules/projects/projects.service';
 import { createSpecificationsRouter } from './modules/specifications/specifications.routes';
 import { SpecificationsService } from './modules/specifications/specifications.service';
+import { createVersionsRouter } from './modules/versions/versions.routes';
+import { VersionsService } from './modules/versions/versions.service';
 
 export interface HealthResponse {
   status: 'ok';
@@ -31,6 +33,7 @@ export interface AppDependencies {
   projectsService?: ProjectsService;
   apisService?: ApisService;
   specificationsService?: SpecificationsService;
+  versionsService?: VersionsService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -76,6 +79,10 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(
     '/api/v1/projects/:projectId/apis/:apiId/specifications',
     createSpecificationsRouter(dependencies.specificationsService)
+  );
+  app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/versions',
+    createVersionsRouter(dependencies.versionsService)
   );
 
   app.use(notFoundHandler);

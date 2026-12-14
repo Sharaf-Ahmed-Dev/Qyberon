@@ -7,6 +7,8 @@ import { createApisRouter } from './modules/apis/apis.routes';
 import { ApisService } from './modules/apis/apis.service';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { createChangesRouter } from './modules/changes/changes.routes';
+import { ChangesService } from './modules/changes/changes.service';
 import { createProjectsRouter } from './modules/projects/projects.routes';
 import { ProjectsService } from './modules/projects/projects.service';
 import { createSpecificationsRouter } from './modules/specifications/specifications.routes';
@@ -34,6 +36,7 @@ export interface AppDependencies {
   apisService?: ApisService;
   specificationsService?: SpecificationsService;
   versionsService?: VersionsService;
+  changesService?: ChangesService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -83,6 +86,10 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(
     '/api/v1/projects/:projectId/apis/:apiId/versions',
     createVersionsRouter(dependencies.versionsService)
+  );
+  app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/changes',
+    createChangesRouter(dependencies.changesService)
   );
 
   app.use(notFoundHandler);

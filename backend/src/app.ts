@@ -9,6 +9,10 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { createChangesRouter } from './modules/changes/changes.routes';
 import { ChangesService } from './modules/changes/changes.service';
+import { createConsumersRouter } from './modules/consumers/consumers.routes';
+import { ConsumersService } from './modules/consumers/consumers.service';
+import { createImpactRouter } from './modules/impact/impact.routes';
+import { ImpactService } from './modules/impact/impact.service';
 import { createProjectsRouter } from './modules/projects/projects.routes';
 import { ProjectsService } from './modules/projects/projects.service';
 import { createSpecificationsRouter } from './modules/specifications/specifications.routes';
@@ -37,6 +41,8 @@ export interface AppDependencies {
   specificationsService?: SpecificationsService;
   versionsService?: VersionsService;
   changesService?: ChangesService;
+  consumersService?: ConsumersService;
+  impactService?: ImpactService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -88,8 +94,16 @@ export function createApp(dependencies: AppDependencies = {}): Express {
     createVersionsRouter(dependencies.versionsService)
   );
   app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/changes/:comparisonId/impact',
+    createImpactRouter(dependencies.impactService)
+  );
+  app.use(
     '/api/v1/projects/:projectId/apis/:apiId/changes',
     createChangesRouter(dependencies.changesService)
+  );
+  app.use(
+    '/api/v1/projects/:projectId/consumers',
+    createConsumersRouter(dependencies.consumersService)
   );
 
   app.use(notFoundHandler);

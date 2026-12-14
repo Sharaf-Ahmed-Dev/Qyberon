@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 dotenv.config();
 
-// Check if the server, database, and JWT settings have valid values.
+// Check if the server, database, JWT, and oasdiff settings have valid values.
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.preprocess(
@@ -25,6 +25,14 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.preprocess(
     (value: unknown) => (value === '' || value === undefined ? undefined : value),
     z.string().trim().min(1).default('7d')
+  ),
+  OASDIFF_PATH: z.preprocess(
+    (value: unknown) => (value === '' || value === undefined ? undefined : value),
+    z.string().trim().min(1).default('oasdiff')
+  ),
+  OASDIFF_TIMEOUT_MS: z.preprocess(
+    (value: unknown) => (value === '' || value === undefined ? undefined : value),
+    z.coerce.number().int().min(1000).max(120000).default(15000)
   ),
 });
 

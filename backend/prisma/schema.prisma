@@ -37,6 +37,13 @@ enum EnvironmentType {
   PROD
 }
 
+// Outcome of executing a compatibility test run.
+enum CompatibilityRunStatus {
+  PASSED
+  FAILED
+  ERROR
+}
+
 // Stores user account details.
 model User {
   id           String    @id @default(uuid()) @db.Uuid
@@ -84,6 +91,8 @@ model ApiService {
   versions             ApiVersion[]
   diffComparisons      DiffComparison[]
   endpointDependencies EndpointDependency[]
+  compatibilitySuites  CompatibilitySuite[]
+  compatibilityRuns    CompatibilityRun[]
 
   @@unique([projectId, name])
   @@index([projectId])
@@ -116,9 +125,10 @@ model ApiVersion {
   specHash       String     @map("spec_hash")
   createdAt      DateTime   @default(now()) @map("created_at")
 
-  apiService        ApiService       @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
-  baseComparisons   DiffComparison[] @relation("BaseVersion")
-  targetComparisons DiffComparison[] @relation("TargetVersion")
+  apiService        ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseComparisons   DiffComparison[]   @relation("BaseVersion")
+  targetComparisons DiffComparison[]   @relation("TargetVersion")
+  compatibilityRuns CompatibilityRun[]
 
   @@unique([apiServiceId, versionTag])
   @@index([apiServiceId])
@@ -135,10 +145,11 @@ model DiffComparison {
   summaryJson     Json?      @map("summary_json")
   createdAt       DateTime   @default(now()) @map("created_at")
 
-  apiService    ApiService      @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
-  baseVersion   ApiVersion      @relation("BaseVersion", fields: [baseVersionId], references: [id], onDelete: Restrict)
-  targetVersion ApiVersion      @relation("TargetVersion", fields: [targetVersionId], references: [id], onDelete: Restrict)
-  findings      ImpactFinding[]
+  apiService        ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseVersion       ApiVersion         @relation("BaseVersion", fields: [baseVersionId], references: [id], onDelete: Restrict)
+  targetVersion     ApiVersion         @relation("TargetVersion", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  findings          ImpactFinding[]
+  compatibilityRuns CompatibilityRun[]
 
   @@index([apiServiceId])
   @@index([baseVersionId, targetVersionId])
@@ -174,8 +185,9 @@ model ConsumerService {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  dependencies EndpointDependency[]
+  project             Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dependencies        EndpointDependency[]
+  compatibilitySuites CompatibilitySuite[]
 
   @@unique([projectId, name])
   @@index([projectId])
@@ -199,4 +211,49 @@ model EndpointDependency {
   @@index([consumerServiceId])
   @@index([apiServiceId])
   @@map("endpoint_dependencies")
+}
+
+// Stores compatibility policies and required endpoint rules for an API service.
+model CompatibilitySuite {
+  id                String   @id @default(uuid()) @db.Uuid
+  apiServiceId      String   @map("api_service_id") @db.Uuid
+  name              String
+  description       String?
+  consumerServiceId String?  @map("consumer_service_id") @db.Uuid
+  rulesJson         Json     @map("rules_json")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  apiService      ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  consumerService ConsumerService?   @relation(fields: [consumerServiceId], references: [id], onDelete: SetNull)
+  runs            CompatibilityRun[]
+
+  @@unique([apiServiceId, name])
+  @@index([apiServiceId])
+  @@index([consumerServiceId])
+  @@map("compatibility_suites")
+}
+
+// Stores the pass/fail result of running a compatibility suite against API version.
+model CompatibilityRun {
+  id           String                 @id @default(uuid()) @db.Uuid
+  suiteId      String                 @map("suite_id") @db.Uuid
+  apiServiceId String                 @map("api_service_id") @db.Uuid
+  apiVersionId String                 @map("api_version_id") @db.Uuid
+  comparisonId String?                @map("comparison_id") @db.Uuid
+  status       CompatibilityRunStatus
+  summaryJson  Json                   @map("summary_json")
+  resultsJson  Json                   @map("results_json")
+  executedAt   DateTime               @default(now()) @map("executed_at")
+
+  suite      CompatibilitySuite @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  apiService ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  apiVersion ApiVersion         @relation(fields: [apiVersionId], references: [id], onDelete: Cascade)
+  comparison DiffComparison?    @relation(fields: [comparisonId], references: [id], onDelete: SetNull)
+
+  @@index([suiteId])
+  @@index([apiServiceId])
+  @@index([apiVersionId])
+  @@index([comparisonId])
+  @@map("compatibility_runs")
 }

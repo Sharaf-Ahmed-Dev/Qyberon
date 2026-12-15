@@ -9,6 +9,8 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { createChangesRouter } from './modules/changes/changes.routes';
 import { ChangesService } from './modules/changes/changes.service';
+import { createCicdGateRouter, createCicdProjectRouter } from './modules/cicd/cicd.routes';
+import { CicdService, createCicdService } from './modules/cicd/cicd.service';
 import { createCompatibilityRouter } from './modules/compatibility/compatibility.routes';
 import { CompatibilityService } from './modules/compatibility/compatibility.service';
 import { createConsumersRouter } from './modules/consumers/consumers.routes';
@@ -55,6 +57,7 @@ export interface AppDependencies {
   compatibilityService?: CompatibilityService;
   monitoringService?: MonitoringService;
   notificationsService?: NotificationsService;
+  cicdService?: CicdService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -65,11 +68,12 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(helmet());
   app.use(cors());
 
-  // Allow larger JSON files when uploading API specifications so 2 MB files can be checked.
+  // Allow larger JSON files for API specs and CI checks so they can be validated properly.
   app.use(
     '/api/v1/projects/:projectId/apis/:apiId/specifications',
     express.json({ limit: '3mb' })
   );
+  app.use('/api/v1/cicd/check', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '1mb' }));
 
   // Check if the backend server is running.
@@ -100,6 +104,13 @@ export function createApp(dependencies: AppDependencies = {}): Express {
     createMonitoringService({
       onMonitorDown: async (projectId, payload) => {
         await notificationsService.dispatchProjectEvent(projectId, 'MONITOR_DOWN', payload);
+      },
+    });
+  const cicdService =
+    dependencies.cicdService ??
+    createCicdService({
+      onCiEvent: async (projectId, eventType, payload) => {
+        await notificationsService.dispatchProjectEvent(projectId, eventType, payload);
       },
     });
 
@@ -138,6 +149,8 @@ export function createApp(dependencies: AppDependencies = {}): Express {
     '/api/v1/projects/:projectId/notifications',
     createNotificationsRouter(notificationsService)
   );
+  app.use('/api/v1/projects/:projectId/cicd', createCicdProjectRouter(cicdService));
+  app.use('/api/v1/cicd', createCicdGateRouter(cicdService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

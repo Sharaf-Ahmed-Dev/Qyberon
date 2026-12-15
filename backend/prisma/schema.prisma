@@ -37,13 +37,26 @@ enum EnvironmentType {
   PROD
 }
 
-// Outcome of executing a compatibility test run.
 enum CompatibilityRunStatus {
   PENDING
   RUNNING
   PASSED
   FAILED
   ERROR
+}
+
+// Health outcome of checking a live monitored API endpoint.
+enum MonitorCheckStatus {
+  UP
+  DOWN
+  TIMEOUT
+  ERROR
+}
+
+// Delivery outcome of sending a webhook notification.
+enum NotificationStatus {
+  SENT
+  FAILED
 }
 
 // Stores user account details.
@@ -69,9 +82,11 @@ model Project {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  apiServices ApiService[]
-  consumers   ConsumerService[]
+  owner                  User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  apiServices            ApiService[]
+  consumers              ConsumerService[]
+  notificationChannels   NotificationChannel[]
+  notificationDeliveries NotificationDelivery[]
 
   @@unique([ownerId, name])
   @@index([ownerId])
@@ -95,6 +110,8 @@ model ApiService {
   endpointDependencies EndpointDependency[]
   compatibilitySuites  CompatibilitySuite[]
   compatibilityRuns    CompatibilityRun[]
+  monitorTargets       MonitorTarget[]
+  monitorCheckResults  MonitorCheckResult[]
 
   @@unique([projectId, name])
   @@index([projectId])
@@ -258,4 +275,85 @@ model CompatibilityRun {
   @@index([apiVersionId])
   @@index([comparisonId])
   @@map("compatibility_runs")
+}
+
+// Stores live endpoint monitoring configurations for an API service.
+model MonitorTarget {
+  id                 String          @id @default(uuid()) @db.Uuid
+  apiServiceId       String          @map("api_service_id") @db.Uuid
+  name               String
+  environment        EnvironmentType
+  endpointPath       String          @default("/health") @map("endpoint_path")
+  httpMethod         String          @default("GET") @map("http_method")
+  expectedStatusCode Int             @default(200) @map("expected_status_code")
+  timeoutMs          Int             @default(5000) @map("timeout_ms")
+  intervalSeconds    Int             @default(300) @map("interval_seconds")
+  isActive           Boolean         @default(true) @map("is_active")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  apiService   ApiService           @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  checkResults MonitorCheckResult[]
+
+  @@unique([apiServiceId, name])
+  @@index([apiServiceId])
+  @@map("monitor_targets")
+}
+
+// Stores individual check results (UP/DOWN/TIMEOUT/ERROR and latency) for a MonitorTarget.
+model MonitorCheckResult {
+  id             String             @id @default(uuid()) @db.Uuid
+  targetId       String             @map("target_id") @db.Uuid
+  apiServiceId   String             @map("api_service_id") @db.Uuid
+  status         MonitorCheckStatus
+  httpStatusCode Int?               @map("http_status_code")
+  responseTimeMs Int                @map("response_time_ms")
+  errorMessage   String?            @map("error_message") @db.Text
+  checkedAt      DateTime           @default(now()) @map("checked_at")
+
+  target     MonitorTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  apiService ApiService    @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+
+  @@index([targetId])
+  @@index([apiServiceId])
+  @@map("monitor_check_results")
+}
+
+// Stores webhook notification channels configured for a project.
+model NotificationChannel {
+  id         String   @id @default(uuid()) @db.Uuid
+  projectId  String   @map("project_id") @db.Uuid
+  name       String
+  webhookUrl String   @map("webhook_url")
+  eventTypes String[] @map("event_types")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  project    Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("notification_channels")
+}
+
+// Stores webhook notification delivery attempts and outcomes.
+model NotificationDelivery {
+  id             String             @id @default(uuid()) @db.Uuid
+  channelId      String             @map("channel_id") @db.Uuid
+  projectId      String             @map("project_id") @db.Uuid
+  eventType      String             @map("event_type")
+  payloadJson    Json               @map("payload_json")
+  status         NotificationStatus
+  httpStatusCode Int?               @map("http_status_code")
+  errorMessage   String?            @map("error_message") @db.Text
+  sentAt         DateTime           @default(now()) @map("sent_at")
+
+  channel NotificationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  project Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([channelId])
+  @@index([projectId])
+  @@map("notification_deliveries")
 }

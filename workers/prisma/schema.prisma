@@ -1,0 +1,246 @@
+// A separate copy of QYBERON's Prisma schema.
+// The worker uses this file to create Prisma Client.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SpecFormat {
+  YAML
+  JSON
+}
+
+enum DiffStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum FindingSeverity {
+  BREAKING
+  WARNING
+  INFO
+}
+
+enum EnvironmentType {
+  DEV
+  STAGING
+  PROD
+}
+
+enum CompatibilityRunStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  ERROR
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  projects Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  ownerId     String   @map("owner_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  apiServices ApiService[]
+  consumers   ConsumerService[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+  @@map("projects")
+}
+
+model ApiService {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  name        String
+  basePath    String   @map("base_path")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project              Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  environments         ApiEnvironment[]
+  versions             ApiVersion[]
+  diffComparisons      DiffComparison[]
+  endpointDependencies EndpointDependency[]
+  compatibilitySuites  CompatibilitySuite[]
+  compatibilityRuns    CompatibilityRun[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("api_services")
+}
+
+model ApiEnvironment {
+  id           String          @id @default(uuid()) @db.Uuid
+  apiServiceId String          @map("api_service_id") @db.Uuid
+  name         EnvironmentType
+  baseUrl      String          @map("base_url")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  apiService ApiService @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([apiServiceId, name])
+  @@index([apiServiceId])
+  @@map("api_environments")
+}
+
+model ApiVersion {
+  id             String     @id @default(uuid()) @db.Uuid
+  apiServiceId   String     @map("api_service_id") @db.Uuid
+  versionTag     String     @map("version_tag")
+  specFormat     SpecFormat @map("spec_format")
+  rawSpecContent String     @map("raw_spec_content") @db.Text
+  specHash       String     @map("spec_hash")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  apiService        ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseComparisons   DiffComparison[]   @relation("BaseVersion")
+  targetComparisons DiffComparison[]   @relation("TargetVersion")
+  compatibilityRuns CompatibilityRun[]
+
+  @@unique([apiServiceId, versionTag])
+  @@index([apiServiceId])
+  @@map("api_versions")
+}
+
+model DiffComparison {
+  id              String     @id @default(uuid()) @db.Uuid
+  apiServiceId    String     @map("api_service_id") @db.Uuid
+  baseVersionId   String     @map("base_version_id") @db.Uuid
+  targetVersionId String     @map("target_version_id") @db.Uuid
+  status          DiffStatus @default(PENDING)
+  summaryJson     Json?      @map("summary_json")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  apiService        ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  baseVersion       ApiVersion         @relation("BaseVersion", fields: [baseVersionId], references: [id], onDelete: Restrict)
+  targetVersion     ApiVersion         @relation("TargetVersion", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  findings          ImpactFinding[]
+  compatibilityRuns CompatibilityRun[]
+
+  @@index([apiServiceId])
+  @@index([baseVersionId, targetVersionId])
+  @@map("diff_comparisons")
+}
+
+model ImpactFinding {
+  id           String          @id @default(uuid()) @db.Uuid
+  comparisonId String          @map("comparison_id") @db.Uuid
+  severity     FindingSeverity
+  changeType   String          @map("change_type")
+  endpointPath String          @map("endpoint_path")
+  httpMethod   String          @map("http_method")
+  description  String          @db.Text
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  comparison DiffComparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+
+  @@index([comparisonId])
+  @@index([severity])
+  @@map("impact_findings")
+}
+
+model ConsumerService {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  name         String
+  ownerTeam    String   @map("owner_team")
+  contactEmail String   @map("contact_email")
+  description  String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  project             Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  dependencies        EndpointDependency[]
+  compatibilitySuites CompatibilitySuite[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("consumer_services")
+}
+
+model EndpointDependency {
+  id                String   @id @default(uuid()) @db.Uuid
+  consumerServiceId String   @map("consumer_service_id") @db.Uuid
+  apiServiceId      String   @map("api_service_id") @db.Uuid
+  httpMethod        String   @map("http_method")
+  endpointPath      String   @map("endpoint_path")
+  notes             String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  consumerService ConsumerService @relation(fields: [consumerServiceId], references: [id], onDelete: Cascade)
+  apiService      ApiService      @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([consumerServiceId, apiServiceId, httpMethod, endpointPath])
+  @@index([consumerServiceId])
+  @@index([apiServiceId])
+  @@map("endpoint_dependencies")
+}
+
+model CompatibilitySuite {
+  id                String   @id @default(uuid()) @db.Uuid
+  apiServiceId      String   @map("api_service_id") @db.Uuid
+  name              String
+  description       String?
+  consumerServiceId String?  @map("consumer_service_id") @db.Uuid
+  rulesJson         Json     @map("rules_json")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  apiService      ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  consumerService ConsumerService?   @relation(fields: [consumerServiceId], references: [id], onDelete: SetNull)
+  runs            CompatibilityRun[]
+
+  @@unique([apiServiceId, name])
+  @@index([apiServiceId])
+  @@index([consumerServiceId])
+  @@map("compatibility_suites")
+}
+
+model CompatibilityRun {
+  id           String                 @id @default(uuid()) @db.Uuid
+  suiteId      String                 @map("suite_id") @db.Uuid
+  apiServiceId String                 @map("api_service_id") @db.Uuid
+  apiVersionId String                 @map("api_version_id") @db.Uuid
+  comparisonId String?                @map("comparison_id") @db.Uuid
+  status       CompatibilityRunStatus
+  summaryJson  Json                   @map("summary_json")
+  resultsJson  Json                   @map("results_json")
+  executedAt   DateTime               @default(now()) @map("executed_at")
+
+  suite      CompatibilitySuite @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  apiService ApiService         @relation(fields: [apiServiceId], references: [id], onDelete: Cascade)
+  apiVersion ApiVersion         @relation(fields: [apiVersionId], references: [id], onDelete: Cascade)
+  comparison DiffComparison?    @relation(fields: [comparisonId], references: [id], onDelete: SetNull)
+
+  @@index([suiteId])
+  @@index([apiServiceId])
+  @@index([apiVersionId])
+  @@index([comparisonId])
+  @@map("compatibility_runs")
+}

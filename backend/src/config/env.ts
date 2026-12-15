@@ -3,7 +3,26 @@ import { z } from 'zod';
 
 dotenv.config();
 
-// Check if the server, database, JWT, and oasdiff settings have valid values.
+function parseBooleanEnv(value: unknown): unknown {
+  if (value === undefined || value === '') {
+    return false;
+  }
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') {
+      return true;
+    }
+    if (normalized === 'false' || normalized === '0') {
+      return false;
+    }
+  }
+  return value;
+}
+
+// Check if the server, database, JWT, oasdiff, and Redis settings have valid values.
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.preprocess(
@@ -34,6 +53,18 @@ const envSchema = z.object({
     (value: unknown) => (value === '' || value === undefined ? undefined : value),
     z.coerce.number().int().min(1000).max(120000).default(15000)
   ),
+  REDIS_URL: z.preprocess(
+    (value: unknown) => (value === '' || value === undefined ? undefined : value),
+    z
+      .string()
+      .trim()
+      .refine(
+        (value) => value.startsWith('redis://') || value.startsWith('rediss://'),
+        'REDIS_URL must start with redis:// or rediss://'
+      )
+      .optional()
+  ),
+  ENABLE_BACKGROUND_WORKERS: z.preprocess(parseBooleanEnv, z.boolean()),
 });
 
 export type Env = z.infer<typeof envSchema>;

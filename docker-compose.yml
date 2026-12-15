@@ -1,4 +1,4 @@
-# Main Docker Compose setup for QYBERON PostgreSQL and backend API
+# Main Docker Compose setup for QYBERON PostgreSQL, Redis, backend API, and background workers
 
 services:
   postgres:
@@ -20,6 +20,21 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    image: redis:7-alpine
+    container_name: qyberon-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - qyberon_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   backend:
     build:
       context: ./backend
@@ -28,6 +43,8 @@ services:
     restart: unless-stopped
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "${PORT:-4000}:4000"
@@ -39,7 +56,31 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       OASDIFF_PATH: /usr/local/bin/oasdiff
       OASDIFF_TIMEOUT_MS: ${OASDIFF_TIMEOUT_MS:-15000}
+      REDIS_URL: redis://redis:6379
+      ENABLE_BACKGROUND_WORKERS: ${ENABLE_BACKGROUND_WORKERS:-true}
     command: sh -c "npx prisma migrate deploy && node dist/server.js"
+
+  worker:
+    build:
+      context: ./workers
+      dockerfile: Dockerfile
+    container_name: qyberon-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-qyberon}?schema=public
+      REDIS_URL: redis://redis:6379
+      OASDIFF_PATH: /usr/local/bin/oasdiff
+      OASDIFF_TIMEOUT_MS: ${OASDIFF_TIMEOUT_MS:-15000}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
 
 volumes:
   qyberon_pgdata:
+  qyberon_redisdata:

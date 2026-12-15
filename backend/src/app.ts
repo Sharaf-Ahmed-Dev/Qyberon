@@ -15,6 +15,13 @@ import { createConsumersRouter } from './modules/consumers/consumers.routes';
 import { ConsumersService } from './modules/consumers/consumers.service';
 import { createImpactRouter } from './modules/impact/impact.routes';
 import { ImpactService } from './modules/impact/impact.service';
+import { createMonitoringRouter } from './modules/monitoring/monitoring.routes';
+import { createMonitoringService, MonitoringService } from './modules/monitoring/monitoring.service';
+import { createNotificationsRouter } from './modules/notifications/notifications.routes';
+import {
+  createNotificationsService,
+  NotificationsService,
+} from './modules/notifications/notifications.service';
 import { createProjectsRouter } from './modules/projects/projects.routes';
 import { ProjectsService } from './modules/projects/projects.service';
 import { createSpecificationsRouter } from './modules/specifications/specifications.routes';
@@ -46,6 +53,8 @@ export interface AppDependencies {
   consumersService?: ConsumersService;
   impactService?: ImpactService;
   compatibilityService?: CompatibilityService;
+  monitoringService?: MonitoringService;
+  notificationsService?: NotificationsService;
 }
 
 // Create the Express app. Allow a custom database check for testing.
@@ -85,6 +94,15 @@ export function createApp(dependencies: AppDependencies = {}): Express {
     });
   });
 
+  const notificationsService = dependencies.notificationsService ?? createNotificationsService();
+  const monitoringService =
+    dependencies.monitoringService ??
+    createMonitoringService({
+      onMonitorDown: async (projectId, payload) => {
+        await notificationsService.dispatchProjectEvent(projectId, 'MONITOR_DOWN', payload);
+      },
+    });
+
   app.use('/api/v1/auth', createAuthRouter(dependencies.authService));
   app.use('/api/v1/projects', createProjectsRouter(dependencies.projectsService));
   app.use('/api/v1/projects/:projectId/apis', createApisRouter(dependencies.apisService));
@@ -111,6 +129,14 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   app.use(
     '/api/v1/projects/:projectId/apis/:apiId/compatibility',
     createCompatibilityRouter(dependencies.compatibilityService)
+  );
+  app.use(
+    '/api/v1/projects/:projectId/apis/:apiId/monitors',
+    createMonitoringRouter(monitoringService)
+  );
+  app.use(
+    '/api/v1/projects/:projectId/notifications',
+    createNotificationsRouter(notificationsService)
   );
 
   app.use(notFoundHandler);

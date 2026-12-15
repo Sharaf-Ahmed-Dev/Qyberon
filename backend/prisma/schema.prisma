@@ -39,6 +39,8 @@ enum EnvironmentType {
 
 // Outcome of executing a compatibility test run.
 enum CompatibilityRunStatus {
+  PENDING
+  RUNNING
   PASSED
   FAILED
   ERROR

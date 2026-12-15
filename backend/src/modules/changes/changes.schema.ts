@@ -13,7 +13,15 @@ export const comparisonItemParamsSchema = z.object({
   comparisonId: z.string().uuid('Invalid comparison ID'),
 });
 
-// Check the request body to make sure it contains two saved version IDs for comparison.
+// Check if the optional ?async=true|false query parameter is used to run the comparison in the background.
+export const runComparisonQuerySchema = z.object({
+  async: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+});
+
+// Check the POST request body to make sure it contains two saved versions to compare
 export const runComparisonBodySchema = z
   .object({
     baseVersionId: z
@@ -22,6 +30,7 @@ export const runComparisonBodySchema = z
     targetVersionId: z
       .string({ required_error: 'targetVersionId is required' })
       .uuid('Invalid targetVersionId'),
+    async: z.boolean().optional(),
   })
   .refine((data) => data.baseVersionId !== data.targetVersionId, {
     message: 'baseVersionId and targetVersionId must be different versions',
@@ -30,4 +39,5 @@ export const runComparisonBodySchema = z
 
 export type ChangesApiParams = z.infer<typeof changesApiParamsSchema>;
 export type ComparisonItemParams = z.infer<typeof comparisonItemParamsSchema>;
+export type RunComparisonQuery = z.infer<typeof runComparisonQuerySchema>;
 export type RunComparisonBody = z.infer<typeof runComparisonBodySchema>;

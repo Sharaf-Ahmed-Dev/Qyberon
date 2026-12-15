@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { getPrismaClient } from '../../db/prisma';
 import { AppError } from '../../middleware/errorHandler';
+import { getDefaultQueueClient, QueueClient } from '../../queues/queue.client';
 import { ApiVersionRecord } from '../specifications/specifications.service';
 import {
   createCliOasdiffRunner,
@@ -64,11 +65,23 @@ export interface ChangesRepository {
     summary: DiffSummary;
     findings: NewImpactFindingInput[];
   }): Promise<ComparisonResult>;
+  createPendingComparison?(data: {
+    apiServiceId: string;
+    baseVersionId: string;
+    targetVersionId: string;
+  }): Promise<DiffComparisonRecord>;
+  markComparisonFailed?(comparisonId: string, errorMessage: string): Promise<void>;
   findAllComparisonsByApi(apiServiceId: string): Promise<DiffComparisonRecord[]>;
   findComparisonByIdAndApi(
     comparisonId: string,
     apiServiceId: string
   ): Promise<ComparisonResult | null>;
+}
+
+export interface QueuedComparisonResult {
+  comparison: DiffComparisonRecord;
+  findings: ImpactFindingRecord[];
+  queued: true;
 }
 
 export interface ChangesService {
@@ -79,6 +92,13 @@ export interface ChangesService {
     baseVersionId: string,
     targetVersionId: string
   ): Promise<ComparisonResult>;
+  queueVersionComparison(
+    userId: string,
+    projectId: string,
+    apiId: string,
+    baseVersionId: string,
+    targetVersionId: string
+  ): Promise<QueuedComparisonResult>;
   listApiComparisons(
     userId: string,
     projectId: string,
@@ -95,6 +115,7 @@ export interface ChangesService {
 export interface ChangesServiceDependencies {
   changesRepository?: ChangesRepository;
   oasdiffRunner?: OasdiffRunner;
+  queueClient?: QueueClient;
 }
 
 function buildDiffSummary(findings: RawOasdiffFinding[]): DiffSummary {
@@ -178,6 +199,27 @@ function createPrismaChangesRepository(): ChangesRepository {
       return { comparison, findings };
     },
 
+    async createPendingComparison(data): Promise<DiffComparisonRecord> {
+      return getPrismaClient().diffComparison.create({
+        data: {
+          apiServiceId: data.apiServiceId,
+          baseVersionId: data.baseVersionId,
+          targetVersionId: data.targetVersionId,
+          status: 'PENDING',
+        },
+      });
+    },
+
+    async markComparisonFailed(comparisonId: string, errorMessage: string): Promise<void> {
+      await getPrismaClient().diffComparison.update({
+        where: { id: comparisonId },
+        data: {
+          status: 'FAILED',
+          summaryJson: { error: errorMessage },
+        },
+      });
+    },
+
     async findAllComparisonsByApi(apiServiceId: string): Promise<DiffComparisonRecord[]> {
       return getPrismaClient().diffComparison.findMany({
         where: { apiServiceId },
@@ -214,6 +256,7 @@ export function createChangesService(
 ): ChangesService {
   const repository = dependencies.changesRepository ?? createPrismaChangesRepository();
   const oasdiffRunner = dependencies.oasdiffRunner ?? createCliOasdiffRunner();
+  const queueClient = dependencies.queueClient ?? getDefaultQueueClient();
 
   async function ensureApiAccess(userId: string, projectId: string, apiId: string): Promise<void> {
     const hasProjectAccess = await repository.projectBelongsToUser(projectId, userId);
@@ -283,6 +326,81 @@ export function createChangesService(
         summary,
         findings: findingsToPersist,
       });
+    },
+
+    async queueVersionComparison(
+      userId: string,
+      projectId: string,
+      apiId: string,
+      baseVersionId: string,
+      targetVersionId: string
+    ): Promise<QueuedComparisonResult> {
+      if (baseVersionId === targetVersionId) {
+        throw new AppError(
+          'baseVersionId and targetVersionId must be different versions',
+          400,
+          'SAME_VERSION_COMPARISON'
+        );
+      }
+
+      await ensureApiAccess(userId, projectId, apiId);
+
+      const [baseVersion, targetVersion] = await Promise.all([
+        repository.findVersionByIdAndApi(baseVersionId, apiId),
+        repository.findVersionByIdAndApi(targetVersionId, apiId),
+      ]);
+
+      if (!baseVersion) {
+        throw new AppError('Base API version not found', 404, 'VERSION_NOT_FOUND');
+      }
+
+      if (!targetVersion) {
+        throw new AppError('Target API version not found', 404, 'VERSION_NOT_FOUND');
+      }
+
+      if (!queueClient.isEnabled()) {
+        throw new AppError(
+          'Background workers are currently disabled',
+          503,
+          'WORKERS_DISABLED'
+        );
+      }
+
+      if (!repository.createPendingComparison) {
+        throw new AppError(
+          'Pending comparison creation is not supported by the configured repository',
+          500,
+          'INTERNAL_SERVER_ERROR'
+        );
+      }
+
+      const pendingComparison = await repository.createPendingComparison({
+        apiServiceId: apiId,
+        baseVersionId,
+        targetVersionId,
+      });
+
+      try {
+        await queueClient.enqueueDiffComparisonJob({
+          comparisonId: pendingComparison.id,
+          apiServiceId: apiId,
+          baseVersionId,
+          targetVersionId,
+          userId,
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Failed to enqueue comparison job';
+        if (repository.markComparisonFailed) {
+          await repository.markComparisonFailed(pendingComparison.id, message).catch(() => undefined);
+        }
+        throw err;
+      }
+
+      return {
+        comparison: pendingComparison,
+        findings: [],
+        queued: true,
+      };
     },
 
     async listApiComparisons(

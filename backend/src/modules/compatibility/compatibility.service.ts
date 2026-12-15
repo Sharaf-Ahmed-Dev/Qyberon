@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { parse as parseYaml } from 'yaml';
 import { getPrismaClient } from '../../db/prisma';
 import { AppError } from '../../middleware/errorHandler';
+import { getDefaultQueueClient, QueueClient } from '../../queues/queue.client';
 import { ComparisonResult, ImpactFindingRecord } from '../changes/changes.service';
 import { doesFindingMatchSubscription } from '../impact/impact.service';
 import {
@@ -17,7 +18,7 @@ import {
   RunCompatibilityInput,
 } from './compatibility.schema';
 
-export type CompatibilityRunStatusName = 'PASSED' | 'FAILED' | 'ERROR';
+export type CompatibilityRunStatusName = 'PENDING' | 'RUNNING' | 'PASSED' | 'FAILED' | 'ERROR';
 
 export interface CompatibilityCheckResultItem {
   ruleType: 'REQUIRED_ENDPOINT' | 'NO_BREAKING_CHANGES' | 'NO_WARNING_CHANGES';
@@ -106,6 +107,13 @@ export interface CompatibilityRepository {
     summary: CompatibilityRunSummary;
     results: { checks: CompatibilityCheckResultItem[] };
   }): Promise<CompatibilityRunRecord>;
+  createPendingRun?(data: {
+    suiteId: string;
+    apiServiceId: string;
+    apiVersionId: string;
+    comparisonId: string | null;
+  }): Promise<CompatibilityRunRecord>;
+  markRunError?(runId: string, errorMessage: string): Promise<void>;
   findAllRunsBySuite(suiteId: string, apiServiceId: string): Promise<CompatibilityRunRecord[]>;
   findRunByIdAndSuite(
     runId: string,
@@ -145,6 +153,13 @@ export interface CompatibilityService {
     suiteId: string,
     input: RunCompatibilityInput
   ): Promise<CompatibilityRunRecord>;
+  queueCompatibilityCheck(
+    userId: string,
+    projectId: string,
+    apiId: string,
+    suiteId: string,
+    input: RunCompatibilityInput
+  ): Promise<{ run: CompatibilityRunRecord; queued: true }>;
   listSuiteRuns(
     userId: string,
     projectId: string,
@@ -162,6 +177,7 @@ export interface CompatibilityService {
 
 export interface CompatibilityServiceDependencies {
   compatibilityRepository?: CompatibilityRepository;
+  queueClient?: QueueClient;
 }
 
 function normalizePath(endpointPath: string): string {
@@ -405,6 +421,30 @@ function createPrismaCompatibilityRepository(): CompatibilityRepository {
       });
     },
 
+    async createPendingRun(data): Promise<CompatibilityRunRecord> {
+      return getPrismaClient().compatibilityRun.create({
+        data: {
+          suiteId: data.suiteId,
+          apiServiceId: data.apiServiceId,
+          apiVersionId: data.apiVersionId,
+          comparisonId: data.comparisonId,
+          status: 'PENDING',
+          summaryJson: toInputJson({ queued: true }),
+          resultsJson: toInputJson({ checks: [] }),
+        },
+      });
+    },
+
+    async markRunError(runId: string, errorMessage: string): Promise<void> {
+      await getPrismaClient().compatibilityRun.update({
+        where: { id: runId },
+        data: {
+          status: 'ERROR',
+          summaryJson: toInputJson({ error: errorMessage }),
+        },
+      });
+    },
+
     async findAllRunsBySuite(
       suiteId: string,
       apiServiceId: string
@@ -432,6 +472,7 @@ export function createCompatibilityService(
   dependencies: CompatibilityServiceDependencies = {}
 ): CompatibilityService {
   const repository = dependencies.compatibilityRepository ?? createPrismaCompatibilityRepository();
+  const queueClient = dependencies.queueClient ?? getDefaultQueueClient();
 
   async function ensureApiAccess(userId: string, projectId: string, apiId: string): Promise<void> {
     const hasProjectAccess = await repository.projectBelongsToUser(projectId, userId);
@@ -652,6 +693,74 @@ export function createCompatibilityService(
         summary,
         results: { checks },
       });
+    },
+
+    async queueCompatibilityCheck(
+      userId: string,
+      projectId: string,
+      apiId: string,
+      suiteId: string,
+      input: RunCompatibilityInput
+    ): Promise<{ run: CompatibilityRunRecord; queued: true }> {
+      await ensureSuiteAccess(userId, projectId, apiId, suiteId);
+
+      const version = await repository.findVersionByIdAndApi(input.apiVersionId, apiId);
+      if (!version) {
+        throw new AppError('API version not found', 404, 'VERSION_NOT_FOUND');
+      }
+
+      if (input.comparisonId) {
+        const comparisonResult = await repository.findComparisonWithFindings(
+          input.comparisonId,
+          apiId
+        );
+        if (!comparisonResult) {
+          throw new AppError('Diff comparison not found', 404, 'COMPARISON_NOT_FOUND');
+        }
+      }
+
+      if (!queueClient.isEnabled()) {
+        throw new AppError(
+          'Background workers are currently disabled',
+          503,
+          'WORKERS_DISABLED'
+        );
+      }
+
+      if (!repository.createPendingRun) {
+        throw new AppError(
+          'Pending compatibility run creation is not supported by the configured repository',
+          500,
+          'INTERNAL_SERVER_ERROR'
+        );
+      }
+
+      const pendingRun = await repository.createPendingRun({
+        suiteId,
+        apiServiceId: apiId,
+        apiVersionId: input.apiVersionId,
+        comparisonId: input.comparisonId ?? null,
+      });
+
+      try {
+        await queueClient.enqueueCompatibilityRunJob({
+          runId: pendingRun.id,
+          suiteId,
+          apiServiceId: apiId,
+          apiVersionId: input.apiVersionId,
+          comparisonId: input.comparisonId ?? null,
+          userId,
+        });
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : 'Failed to enqueue compatibility run job';
+        if (repository.markRunError) {
+          await repository.markRunError(pendingRun.id, message).catch(() => undefined);
+        }
+        throw err;
+      }
+
+      return { run: pendingRun, queued: true };
     },
 
     async listSuiteRuns(

@@ -5,6 +5,7 @@ import {
   compatibilityRunParamsSchema,
   compatibilitySuiteParamsSchema,
   createCompatibilitySuiteSchema,
+  runCompatibilityQuerySchema,
   runCompatibilitySchema,
 } from './compatibility.schema';
 import { CompatibilityService } from './compatibility.service';
@@ -80,7 +81,21 @@ export function createCompatibilityController(
       try {
         const userId = getAuthenticatedUserId(req);
         const { projectId, apiId, suiteId } = compatibilitySuiteParamsSchema.parse(req.params);
+        const query = runCompatibilityQuerySchema.parse(req.query);
         const input = runCompatibilitySchema.parse(req.body);
+
+        if (query.async || input.async === true) {
+          const queuedResult = await compatibilityService.queueCompatibilityCheck(
+            userId,
+            projectId,
+            apiId,
+            suiteId,
+            input
+          );
+          res.status(202).json(queuedResult);
+          return;
+        }
+
         const run = await compatibilityService.runCompatibilityCheck(
           userId,
           projectId,

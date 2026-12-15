@@ -73,15 +73,25 @@ export const createCompatibilitySuiteSchema = z.object({
   }),
 });
 
+// Check the optional ?async=true|false query flag for background job execution.
+export const runCompatibilityQuerySchema = z.object({
+  async: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+});
+
 // Check the request data when starting a compatibility run.
 export const runCompatibilitySchema = z.object({
   apiVersionId: z
     .string({ required_error: 'apiVersionId is required' })
     .uuid('Invalid API version ID'),
   comparisonId: z.string().uuid('Invalid comparison ID').optional(),
+  async: z.boolean().optional(),
 });
 
 export type RequiredEndpointRule = z.infer<typeof requiredEndpointRuleSchema>;
 export type CompatibilityRules = z.infer<typeof compatibilityRulesSchema>;
 export type CreateCompatibilitySuiteInput = z.infer<typeof createCompatibilitySuiteSchema>;
+export type RunCompatibilityQuery = z.infer<typeof runCompatibilityQuerySchema>;
 export type RunCompatibilityInput = z.infer<typeof runCompatibilitySchema>;

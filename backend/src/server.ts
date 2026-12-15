@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { getEnv } from './config/env';
 import { disconnectPrisma } from './db/prisma';
+import { closeQueues } from './queues/queue.client';
 
 // Check the required server and database settings before starting the server.
 const env = getEnv();
@@ -29,13 +30,14 @@ function shutdown(signal: string): void {
   );
 
   server.close((serverErr?: Error) => {
-    void disconnectPrisma()
-      .catch((dbErr: unknown) => {
-        const message = dbErr instanceof Error ? dbErr.message : 'Unknown database disconnect error';
+    void Promise.all([disconnectPrisma(), closeQueues()])
+      .catch((cleanupErr: unknown) => {
+        const message =
+          cleanupErr instanceof Error ? cleanupErr.message : 'Unknown cleanup error';
         console.error(
           JSON.stringify({
             level: 'error',
-            message: 'Error disconnecting Prisma during shutdown',
+            message: 'Error closing Prisma or BullMQ queues during shutdown',
             error: message,
             timestamp: new Date().toISOString(),
           })

@@ -1,0 +1,72 @@
+# Sample GitHub Actions workflow to check QYBERON API compatibility on pull requests.
+# Add QYBERON_API_KEY to GitHub Secrets and QYBERON_API_URL / QYBERON_API_SERVICE_ID to Variables.
+
+name: QYBERON API Compatibility Gate
+
+on:
+  pull_request:
+    paths:
+      - "openapi/**"
+      - "specs/**"
+
+jobs:
+  api-compatibility-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout pull request code
+        uses: actions/checkout@v4
+
+      - name: Run QYBERON API compatibility check
+        env:
+          QYBERON_API_URL: ${{ vars.QYBERON_API_URL }}
+          QYBERON_API_KEY: ${{ secrets.QYBERON_API_KEY }}
+          QYBERON_API_SERVICE_ID: ${{ vars.QYBERON_API_SERVICE_ID }}
+          SPEC_FILE_PATH: openapi/openapi.yaml
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            async function main() {
+              const rawSpecContent = fs.readFileSync(process.env.SPEC_FILE_PATH, "utf8");
+              const payload = {
+                apiServiceId: process.env.QYBERON_API_SERVICE_ID,
+                specFormat: process.env.SPEC_FILE_PATH.endsWith(".json") ? "JSON" : "YAML",
+                rawSpecContent,
+                failOnBreaking: true,
+                failOnWarning: false,
+                runCompatibilitySuites: true,
+                gitContext: {
+                  repository: process.env.GITHUB_REPOSITORY,
+                  branch: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME,
+                  commitSha: process.env.GITHUB_SHA,
+                  pullRequestNumber: Number(process.env.PR_NUMBER) || undefined,
+                },
+              };
+
+              const res = await fetch(`${process.env.QYBERON_API_URL}/api/v1/cicd/check`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-API-Key": process.env.QYBERON_API_KEY,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              const report = await res.json();
+              console.log(JSON.stringify(report, null, 2));
+
+              if (!res.ok) {
+                console.error(`QYBERON gate failed with HTTP ${res.status} (decision: ${report.decision || "ERROR"})`);
+                process.exit(1);
+              }
+
+              console.log(`QYBERON gate passed with decision: ${report.decision}`);
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

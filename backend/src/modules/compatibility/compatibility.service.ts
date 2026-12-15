@@ -193,7 +193,7 @@ function toInputJson(value: unknown): Prisma.InputJsonValue {
 }
 
 // Get the available HTTP methods and response status codes from the saved API specification.
-function extractSpecOperationsAndStatusCodes(
+export function extractSpecOperationsAndStatusCodes(
   rawSpecContent: string,
   specFormat: SpecFormatName
 ): Map<string, Set<number>> {
@@ -240,7 +240,7 @@ function extractSpecOperationsAndStatusCodes(
   return operationMap;
 }
 
-function evaluateRequiredEndpointRule(
+export function evaluateRequiredEndpointRule(
   rule: RequiredEndpointRule,
   versionTag: string,
   operationMap: Map<string, Set<number>>

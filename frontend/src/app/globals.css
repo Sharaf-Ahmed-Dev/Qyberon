@@ -1,1 +1,69 @@
 @import "tailwindcss";
+
+/* Map Tailwind's font-sans and font-mono utilities to Next.js Google Font CSS variables */
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Engineering Intelligence Workbench design tokens */
+:root {
+  --bg-canvas: #F8F7F4;
+  --bg-surface: #FFFFFF;
+  --bg-surface-secondary: #F1EFEB;
+  --bg-surface-selected: #EAE5DE;
+  --border-hairline: #E8E3DC;
+  --text-primary: #202124;
+  --text-secondary: #77736E;
+  --text-muted: #A29D96;
+  --accent-oxide: #B95338;
+  --accent-oxide-hover: #98442F;
+  --code-bg: #191A1D;
+  --code-surface: #25262B;
+  --code-text: #F0EFED;
+
+  /* Muted semantic status tokens */
+  --status-danger-bg: #FDF2F2;
+  --status-danger-border: #F2D0D0;
+  --status-danger-text: #9E2A2B;
+
+  --status-warning-bg: #FDF7EC;
+  --status-warning-border: #EED8AE;
+  --status-warning-text: #925E12;
+
+  --status-success-bg: #EFF7F1;
+  --status-success-border: #C7E1CE;
+  --status-success-text: #21633B;
+
+  --status-neutral-bg: #F1EFEB;
+  --status-neutral-border: #DCD6CD;
+  --status-neutral-text: #5B5752;
+}
+
+/* Crisp hairline defaults and consistent focus ring across interactive workbench elements */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border-hairline);
+  }
+
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-oxide);
+    outline-offset: 2px;
+  }
+}

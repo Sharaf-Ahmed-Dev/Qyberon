@@ -1,30 +1,42 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/ui/Logo';
+import { useAuth } from '@/lib/auth-context';
+
+/**
+ * Root entry page that checks the user's session state and routes them
+ * to either the authenticated workbench or the sign-in screen.
+ */
 export default function HomePage() {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) {
+      return;
+    }
+
+    if (user) {
+      router.replace('/dashboard');
+    } else {
+      router.replace('/login');
+    }
+  }, [isLoading, user, router]);
+
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <section className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">
-          API Compatibility &amp; Change Impact Analysis Platform
-        </p>
-
-        <h1 className="mt-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          QYBERON
-        </h1>
-
-        <p className="mt-4 text-lg text-slate-300">
-          Detect API Changes. Understand Their Impact. Prevent Integration Failures.
-        </p>
-
-        <div className="mt-8 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-          <p className="text-sm font-medium text-amber-300">
-            Backend-First Build in Progress
-          </p>
-          <p className="mt-1 text-sm text-slate-300">
-            Core backend APIs and background analysis workers are currently under active
-            development. Interactive dashboard pages will be connected after the backend
-            modules are complete and tested.
-          </p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-6">
+      <div className="flex flex-col items-center gap-5">
+        <Logo variant="full" tone="light" />
+        <div className="flex items-center gap-2.5 text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+          <span
+            aria-hidden="true"
+            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--border-hairline)] border-t-[var(--accent-oxide)]"
+          />
+          <span>Checking workspace session</span>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

@@ -89,10 +89,7 @@ export default function ProjectDetailPlaceholderPage() {
           />
         ) : project ? (
           <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-oxide)]">
-              PROJECT WORKSPACE
-            </p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
               {project.name}
             </h1>
             <p className="mt-1.5 text-sm text-[var(--text-secondary)]">

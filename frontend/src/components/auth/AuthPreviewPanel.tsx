@@ -9,7 +9,7 @@ export function AuthPreviewPanel() {
       className="hidden md:flex md:w-1/2 flex-col justify-center bg-[var(--code-bg)] px-10 py-8 lg:px-16"
     >
       <div className="mx-auto w-full max-w-[460px]">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-oxide)]">
+        <p className="font-sans text-xs font-semibold tracking-wide text-[var(--accent-oxide)]">
           LIVE CONTRACT ANALYSIS
         </p>
 

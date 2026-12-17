@@ -234,9 +234,8 @@ export default function DashboardPage() {
     }
   }
 
-  const countLabel = `${filteredProjects.length} ${
-    filteredProjects.length === 1 ? 'project' : 'projects'
-  }`;
+  const countLabel = `${filteredProjects.length} ${filteredProjects.length === 1 ? 'project' : 'projects'
+    }`;
 
   return (
     <AppShell
@@ -247,10 +246,7 @@ export default function DashboardPage() {
         {/* Page Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-oxide)]">
-              PROJECT SWITCHBOARD
-            </p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
               Projects workspace
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -288,7 +284,7 @@ export default function DashboardPage() {
                 />
               </div>
 
-              <p className="shrink-0 font-mono text-xs text-[var(--text-secondary)] sm:pl-3">
+              <p className="shrink-0 font-sans text-xs font-medium text-[var(--text-secondary)] sm:pl-3">
                 {countLabel}
               </p>
             </div>
@@ -332,17 +328,17 @@ export default function DashboardPage() {
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)]">
-                        <th className="px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)]">
-                          PROJECT
+                        <th className="px-4 py-2.5 font-sans text-xs font-semibold text-[var(--text-secondary)]">
+                          Project
                         </th>
-                        <th className="px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)]">
-                          UPDATED
+                        <th className="px-4 py-2.5 font-sans text-xs font-semibold text-[var(--text-secondary)]">
+                          Updated
                         </th>
-                        <th className="px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)]">
-                          ACCESS
+                        <th className="px-4 py-2.5 font-sans text-xs font-semibold text-[var(--text-secondary)]">
+                          Access
                         </th>
-                        <th className="px-4 py-2.5 text-right font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)]">
-                          ACTIONS
+                        <th className="px-4 py-2.5 text-right font-sans text-xs font-semibold text-[var(--text-secondary)]">
+                          Actions
                         </th>
                       </tr>
                     </thead>

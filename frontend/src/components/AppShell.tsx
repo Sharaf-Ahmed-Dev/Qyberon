@@ -168,9 +168,9 @@ export function AppShell({
   );
   const isRegistryRoute = Boolean(
     targetProjectId &&
-      pathname.startsWith(`/dashboard/projects/${targetProjectId}`) &&
-      !isConsumersRoute &&
-      !isSettingsRoute
+    pathname.startsWith(`/dashboard/projects/${targetProjectId}`) &&
+    !isConsumersRoute &&
+    !isSettingsRoute
   );
 
   const initials = useMemo(() => getUserInitials(user?.name ?? 'QY'), [user?.name]);
@@ -243,7 +243,7 @@ export function AppShell({
   ];
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] md:h-screen md:overflow-hidden">
       {/* Level 1: Dark Graphite Utility Rail (Tablet md+ and Desktop lg+) */}
       <aside
         aria-label="Primary workbench navigation"
@@ -279,11 +279,10 @@ export function AppShell({
                   href={item.href}
                   title={item.label}
                   aria-label={item.label}
-                  className={`relative flex h-10 w-10 items-center justify-center rounded transition-colors ${
-                    item.active
+                  className={`relative flex h-10 w-10 items-center justify-center rounded transition-colors ${item.active
                       ? 'border border-[var(--accent-oxide)]/60 bg-[var(--code-surface)] text-[var(--code-text)]'
                       : 'text-[#9B9690] hover:bg-[var(--code-surface)]/70 hover:text-[var(--code-text)]'
-                  }`}
+                    }`}
                 >
                   {item.active && (
                     <span
@@ -358,11 +357,10 @@ export function AppShell({
                             setIsSwitcherOpen(false);
                             router.push(`/dashboard/projects/${project.id}`);
                           }}
-                          className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${
-                            isCurrent
+                          className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors ${isCurrent
                               ? 'bg-[var(--bg-surface-selected)] font-medium text-[var(--text-primary)]'
                               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
+                            }`}
                         >
                           <span className="truncate">{project.name}</span>
                           {isCurrent && (
@@ -389,16 +387,14 @@ export function AppShell({
             <div className="mt-2 space-y-1">
               <Link
                 href="/dashboard"
-                className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${
-                  isDashboardRoot
+                className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${isDashboardRoot
                     ? 'bg-[var(--bg-surface-selected)] font-semibold text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-selected)]/60 hover:text-[var(--text-primary)]'
-                }`}
+                  }`}
               >
                 <Folder
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isDashboardRoot ? 'text-[var(--accent-oxide)]' : 'text-[var(--text-secondary)]'
-                  }`}
+                  className={`h-3.5 w-3.5 shrink-0 ${isDashboardRoot ? 'text-[var(--accent-oxide)]' : 'text-[var(--text-secondary)]'
+                    }`}
                   aria-hidden="true"
                 />
                 <span>All projects</span>
@@ -408,11 +404,10 @@ export function AppShell({
                 <>
                   <Link
                     href={`/dashboard/projects/${resolvedProjectId}`}
-                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${
-                      pathname === `/dashboard/projects/${resolvedProjectId}`
+                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${pathname === `/dashboard/projects/${resolvedProjectId}`
                         ? 'bg-[var(--bg-surface-selected)] font-semibold text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-selected)]/60 hover:text-[var(--text-primary)]'
-                    }`}
+                      }`}
                   >
                     <FileCode2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>API registry</span>
@@ -443,31 +438,28 @@ export function AppShell({
                               <div className="ml-4 space-y-0.5 border-l border-[var(--border-hairline)] pl-2.5">
                                 <Link
                                   href={apiBase}
-                                  className={`block rounded px-2 py-1 text-xs transition-colors ${
-                                    pathname === apiBase
+                                  className={`block rounded px-2 py-1 text-xs transition-colors ${pathname === apiBase
                                       ? 'bg-[var(--bg-surface-selected)] font-medium text-[var(--text-primary)]'
                                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                  }`}
+                                    }`}
                                 >
                                   Versions &amp; specifications
                                 </Link>
                                 <Link
                                   href={`${apiBase}/changes`}
-                                  className={`block rounded px-2 py-1 text-xs transition-colors ${
-                                    pathname.startsWith(`${apiBase}/changes`)
+                                  className={`block rounded px-2 py-1 text-xs transition-colors ${pathname.startsWith(`${apiBase}/changes`)
                                       ? 'bg-[var(--bg-surface-selected)] font-medium text-[var(--text-primary)]'
                                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                  }`}
+                                    }`}
                                 >
                                   Diff &amp; impact
                                 </Link>
                                 <Link
                                   href={`${apiBase}/quality`}
-                                  className={`block rounded px-2 py-1 text-xs transition-colors ${
-                                    pathname.startsWith(`${apiBase}/quality`)
+                                  className={`block rounded px-2 py-1 text-xs transition-colors ${pathname.startsWith(`${apiBase}/quality`)
                                       ? 'bg-[var(--bg-surface-selected)] font-medium text-[var(--text-primary)]'
                                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                  }`}
+                                    }`}
                                 >
                                   Compatibility &amp; monitoring
                                 </Link>
@@ -481,11 +473,10 @@ export function AppShell({
 
                   <Link
                     href={`/dashboard/projects/${resolvedProjectId}/consumers`}
-                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${
-                      isConsumersRoute
+                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${isConsumersRoute
                         ? 'bg-[var(--bg-surface-selected)] font-semibold text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-selected)]/60 hover:text-[var(--text-primary)]'
-                    }`}
+                      }`}
                   >
                     <GitFork className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Consumers &amp; dependencies</span>
@@ -493,11 +484,10 @@ export function AppShell({
 
                   <Link
                     href={`/dashboard/projects/${resolvedProjectId}/settings`}
-                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${
-                      isSettingsRoute
+                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${isSettingsRoute
                         ? 'bg-[var(--bg-surface-selected)] font-semibold text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-selected)]/60 hover:text-[var(--text-primary)]'
-                    }`}
+                      }`}
                   >
                     <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>CI/CD &amp; webhooks</span>
@@ -574,7 +564,7 @@ export function AppShell({
       </aside>
 
       {/* Main Column: Mobile Topbar / Desktop Command Strip + Page Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:min-h-0 md:overflow-hidden">
         {/* Mobile Header (< md) */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 md:hidden">
           <div className="flex items-center gap-3">
@@ -646,7 +636,7 @@ export function AppShell({
         </header>
 
         {/* Main Workspace Content */}
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 md:overflow-y-auto lg:px-8 lg:py-7">{children}</main>
       </div>
 
       {/* Mobile Dark Graphite Slide-Over Navigation Drawer */}
@@ -713,11 +703,10 @@ export function AppShell({
               <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-xs">
                 <Link
                   href="/dashboard"
-                  className={`block rounded px-3 py-2 transition-colors ${
-                    isDashboardRoot
+                  className={`block rounded px-3 py-2 transition-colors ${isDashboardRoot
                       ? 'border-l-2 border-[var(--accent-oxide)] bg-[#2A201E] font-medium text-[var(--code-text)]'
                       : 'text-[#C6C2BC] hover:bg-[var(--code-surface)] hover:text-[var(--code-text)]'
-                  }`}
+                    }`}
                 >
                   All projects
                 </Link>
@@ -726,11 +715,10 @@ export function AppShell({
                   <>
                     <Link
                       href={`/dashboard/projects/${targetProjectId}`}
-                      className={`block rounded px-3 py-2 transition-colors ${
-                        pathname === `/dashboard/projects/${targetProjectId}`
+                      className={`block rounded px-3 py-2 transition-colors ${pathname === `/dashboard/projects/${targetProjectId}`
                           ? 'border-l-2 border-[var(--accent-oxide)] bg-[#2A201E] font-medium text-[var(--code-text)]'
                           : 'text-[#C6C2BC] hover:bg-[var(--code-surface)] hover:text-[var(--code-text)]'
-                      }`}
+                        }`}
                     >
                       API registry
                     </Link>
@@ -772,22 +760,20 @@ export function AppShell({
 
                     <Link
                       href={`/dashboard/projects/${targetProjectId}/consumers`}
-                      className={`block rounded px-3 py-2 transition-colors ${
-                        isConsumersRoute
+                      className={`block rounded px-3 py-2 transition-colors ${isConsumersRoute
                           ? 'border-l-2 border-[var(--accent-oxide)] bg-[#2A201E] font-medium text-[var(--code-text)]'
                           : 'text-[#C6C2BC] hover:bg-[var(--code-surface)] hover:text-[var(--code-text)]'
-                      }`}
+                        }`}
                     >
                       Consumers &amp; dependencies
                     </Link>
 
                     <Link
                       href={`/dashboard/projects/${targetProjectId}/settings`}
-                      className={`block rounded px-3 py-2 transition-colors ${
-                        isSettingsRoute
+                      className={`block rounded px-3 py-2 transition-colors ${isSettingsRoute
                           ? 'border-l-2 border-[var(--accent-oxide)] bg-[#2A201E] font-medium text-[var(--code-text)]'
                           : 'text-[#C6C2BC] hover:bg-[var(--code-surface)] hover:text-[var(--code-text)]'
-                      }`}
+                        }`}
                     >
                       CI/CD &amp; webhooks
                     </Link>

@@ -19,7 +19,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'QYBERON — API Compatibility & Change Impact Analysis Platform',
+  title: 'Qyberon',
   description: 'Detect API Changes. Understand Their Impact. Prevent Integration Failures.',
 };
 

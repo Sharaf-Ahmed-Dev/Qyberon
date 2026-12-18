@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Bell,
   ChevronDown,
   ChevronRight,
   FileCode2,
@@ -13,11 +14,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/ui/Logo';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import type { ApiService, Project } from '@/lib/types';
+import type { ApiService, NotificationDelivery, Project } from '@/lib/types';
 
 export interface BreadcrumbItem {
   label: string;
@@ -42,6 +44,20 @@ function getUserInitials(name: string): string {
     return parts[0].slice(0, 2).toUpperCase();
   }
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function formatAlertTimestamp(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  const datePart = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const timePart = date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `${datePart} · ${timePart}`;
 }
 
 /**
@@ -69,10 +85,13 @@ export function AppShell({
 
   const [fetchedProjects, setFetchedProjects] = useState<Project[]>([]);
   const [fetchedApis, setFetchedApis] = useState<ApiService[]>([]);
+  const [deliveries, setDeliveries] = useState<NotificationDelivery[]>([]);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [expandedApiIds, setExpandedApiIds] = useState<Record<string, boolean>>({});
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
 
   const projects = providedProjects ?? fetchedProjects;
   const apis = providedApis ?? fetchedApis;
@@ -144,11 +163,41 @@ export function AppShell({
     }
   }, [resolvedApiId]);
 
-  // Close mobile drawer when route changes.
+  // Close mobile drawer and header popovers when route changes.
   useEffect(() => {
     setIsMobileDrawerOpen(false);
     setIsSwitcherOpen(false);
+    setIsNotificationsOpen(false);
   }, [pathname]);
+
+  // Close the notification bell popover when clicking outside or pressing Escape.
+  useEffect(() => {
+    if (!isNotificationsOpen) {
+      return;
+    }
+
+    function handleMouseDown(event: MouseEvent) {
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setIsNotificationsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsNotificationsOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
 
   const activeProject = useMemo(() => {
     if (resolvedProjectId) {
@@ -158,6 +207,39 @@ export function AppShell({
   }, [projects, resolvedProjectId]);
 
   const targetProjectId = resolvedProjectId ?? activeProject?.id;
+
+  // Fetch recent webhook deliveries for the active project's notification bell.
+  useEffect(() => {
+    if (!user || !targetProjectId) {
+      setDeliveries([]);
+      return;
+    }
+
+    let cancelled = false;
+    apiClient.notifications
+      .listDeliveries(targetProjectId)
+      .then((res) => {
+        if (!cancelled) {
+          setDeliveries(res.deliveries);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDeliveries([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, targetProjectId]);
+
+  const recentDeliveries = useMemo(() => deliveries.slice(0, 5), [deliveries]);
+  const hasAlerts = deliveries.length > 0;
+  const hasFailedAlert = useMemo(
+    () => deliveries.some((delivery) => delivery.status === 'FAILED'),
+    [deliveries]
+  );
 
   const isDashboardRoot = pathname === '/dashboard';
   const isConsumersRoute = Boolean(
@@ -625,7 +707,91 @@ export function AppShell({
             })}
           </nav>
 
-          <div className="flex items-center">
+          <div className="flex items-center gap-2.5">
+            {/* Notification Bell Popover */}
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsNotificationsOpen((prev) => !prev)}
+                aria-expanded={isNotificationsOpen}
+                aria-label={
+                  hasFailedAlert
+                    ? 'Recent alerts (includes failed deliveries)'
+                    : 'Recent alerts'
+                }
+                title="Recent alerts"
+                className="relative flex h-7 w-7 items-center justify-center rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-oxide)] hover:text-[var(--text-primary)]"
+              >
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                {hasAlerts && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-[var(--accent-oxide)] ${
+                      hasFailedAlert ? 'ring-2 ring-[var(--bg-surface)]' : ''
+                    }`}
+                  />
+                )}
+              </button>
+
+              {isNotificationsOpen && (
+                <div
+                  role="region"
+                  aria-label="Recent webhook deliveries"
+                  className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-lg"
+                >
+                  <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] px-3.5 py-2.5">
+                    <span className="font-sans text-xs font-semibold text-[var(--text-primary)]">
+                      Recent alerts
+                    </span>
+                    {hasAlerts && (
+                      <span className="font-sans text-[11px] text-[var(--text-secondary)]">
+                        Latest {recentDeliveries.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {recentDeliveries.length === 0 ? (
+                    <p className="px-3.5 py-5 text-center font-sans text-xs text-[var(--text-secondary)]">
+                      No recent alerts
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[var(--border-hairline)]">
+                      {recentDeliveries.map((delivery) => (
+                        <li key={delivery.id} className="px-3.5 py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <StatusBadge status={delivery.status} />
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              {formatAlertTimestamp(delivery.sentAt)}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-xs text-[var(--text-primary)]">
+                              {delivery.eventType}
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]">
+                              HTTP {delivery.httpStatusCode ?? '—'}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {targetProjectId && (
+                    <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] px-3.5 py-2">
+                      <Link
+                        href={`/dashboard/projects/${targetProjectId}/settings`}
+                        onClick={() => setIsNotificationsOpen(false)}
+                        className="block font-sans text-xs font-medium text-[var(--accent-oxide)] transition-colors hover:text-[var(--accent-oxide-hover)]"
+                      >
+                        View all in CI/CD &amp; webhooks →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <span
               title={`${user.name} (${user.email})`}
               className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] px-2 py-0.5 font-sans text-[11px] font-medium text-[var(--text-primary)]"

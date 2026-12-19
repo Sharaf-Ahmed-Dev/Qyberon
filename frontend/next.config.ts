@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
 
-// Minimal Next.js configuration for the Phase 1 frontend shell.
+// Next.js production configuration using standalone server output for Docker runtime.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  output: 'standalone',
 };
 
 export default nextConfig;

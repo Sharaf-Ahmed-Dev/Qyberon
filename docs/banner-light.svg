@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Qyberon — API Contract Intelligence Platform">
+  <defs>
+    <pattern id="grid-light" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#D0D7DE" stroke-width="0.6" stroke-opacity="0.65" />
+    </pattern>
+    <linearGradient id="accent-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="100%" stop-color="#BE123C" />
+    </linearGradient>
+    <radialGradient id="glow-light" cx="14%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#E11D48" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="300" rx="14" fill="#FFFFFF" />
+  <rect width="1200" height="300" rx="14" fill="url(#grid-light)" />
+  <rect width="1200" height="300" rx="14" fill="url(#glow-light)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="298.5" rx="13.5" fill="none" stroke="#D0D7DE" stroke-width="1.5" />
+
+  
+  <rect x="44" y="0" width="140" height="3" fill="url(#accent-light)" />
+
+  
+  <g transform="translate(56, 86)">
+    <polygon points="56,0 108,30 108,90 56,120 4,90 4,30" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="2" />
+    <polygon points="56,16 94,38 94,82 56,104 18,82 18,38" fill="none" stroke="#E11D48" stroke-width="2.5" />
+    <circle cx="56" cy="60" r="15" fill="none" stroke="#0F172A" stroke-width="3.5" />
+    <line x1="66" y1="70" x2="86" y2="90" stroke="#0F172A" stroke-width="4" stroke-linecap="round" />
+    <circle cx="88" cy="92" r="4.5" fill="#E11D48" />
+  </g>
+
+  
+  <text x="196" y="138" fill="#0F172A" font-family="ui-sans-serif, system-ui, -apple-system, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="66" font-weight="800" letter-spacing="10">QYBERON</text>
+  <text x="198" y="172" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" letter-spacing="2.2">API CONTRACT  ·  BREAKING-CHANGE  &amp;  COMPATIBILITY PLATFORM</text>
+
+  
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" text-anchor="middle">
+    <rect x="198" y="206" width="96" height="28" rx="6" fill="#F6F8FA" stroke="#D0D7DE" />
+    <text x="246" y="224" fill="#24292F">NEXT.JS 15</text>
+
+    <rect x="304" y="206" width="96" height="28" rx="6" fill="#F6F8FA" stroke="#D0D7DE" />
+    <text x="352" y="224" fill="#24292F">NODE.JS 22</text>
+
+    <rect x="410" y="206" width="96" height="28" rx="6" fill="#F6F8FA" stroke="#D0D7DE" />
+    <text x="458" y="224" fill="#24292F">TYPESCRIPT</text>
+
+    <rect x="516" y="206" width="98" height="28" rx="6" fill="#F6F8FA" stroke="#D0D7DE" />
+    <text x="565" y="224" fill="#24292F">POSTGRESQL</text>
+
+    <rect x="624" y="206" width="122" height="28" rx="6" fill="#FFF1F2" stroke="#E11D48" stroke-opacity="0.55" />
+    <text x="685" y="224" fill="#BE123C">REDIS + BULLMQ</text>
+
+    <rect x="756" y="206" width="82" height="28" rx="6" fill="#F6F8FA" stroke="#D0D7DE" />
+    <text x="797" y="224" fill="#24292F">OASDIFF</text>
+  </g>
+
+  
+  <g transform="translate(888, 74)">
+    <rect width="268" height="152" rx="10" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.2" />
+    <circle cx="18" cy="18" r="4" fill="#E11D48" />
+    <circle cx="32" cy="18" r="4" fill="#D29922" />
+    <circle cx="46" cy="18" r="4" fill="#1A7F37" />
+    <text x="64" y="22" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">orders-api.yaml</text>
+    <line x1="0" y1="34" x2="268" y2="34" stroke="#D0D7DE" stroke-width="1" />
+
+    <text x="16" y="58" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">paths:</text>
+    <text x="28" y="78" fill="#24292F" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">/orders:</text>
+    <rect x="12" y="88" width="244" height="22" rx="4" fill="#FFEBE9" />
+    <text x="22" y="103" fill="#CF222E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">-   get:  200 OK   [BREAKING]</text>
+    <rect x="12" y="116" width="244" height="22" rx="4" fill="#DAFBE1" />
+    <text x="22" y="131" fill="#1A7F37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">+   post: 201 Created</text>
+  </g>
+</svg>

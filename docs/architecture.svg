@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 456" width="1120" height="456" role="img" aria-label="Qyberon 5-Container Architecture Diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#8B949E" />
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#F43F5E" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#3FB950" />
+    </marker>
+  </defs>
+
+  <rect width="1120" height="456" rx="14" fill="#0D1117" />
+  <rect x="0.75" y="0.75" width="1118.5" height="454.5" rx="13.5" fill="none" stroke="#30363D" stroke-width="1.5" />
+
+  
+  <text x="36" y="34" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" letter-spacing="2">SYSTEM ARCHITECTURE</text>
+  <circle cx="888" cy="30" r="4" fill="#3FB950" />
+  <text x="900" y="34" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">5 CONTAINERS · NON-ROOT RUNTIME</text>
+  <line x1="0" y1="50" x2="1120" y2="50" stroke="#21262D" stroke-width="1" />
+
+  
+  <g transform="translate(36, 140)">
+    <rect width="144" height="94" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.4" />
+    <text x="72" y="28" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5" text-anchor="middle">CLIENT</text>
+    <text x="72" y="54" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700" text-anchor="middle">Browser</text>
+    <text x="72" y="76" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="middle">HTTP / JSON</text>
+  </g>
+
+  
+  <g transform="translate(230, 120)">
+    <rect width="186" height="134" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.4" />
+    <rect x="0" y="0" width="186" height="4" rx="2" fill="#58A6FF" />
+    <text x="93" y="30" fill="#79C0FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5" text-anchor="middle">FRONTEND</text>
+    <text x="93" y="58" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700" text-anchor="middle">Next.js 15.5</text>
+    <text x="93" y="82" fill="#8B949E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" text-anchor="middle">React · TypeScript</text>
+    <rect x="28" y="96" width="130" height="22" rx="5" fill="#0D1117" stroke="#30363D" />
+    <text x="93" y="111" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">:3000 · nextjs</text>
+  </g>
+
+  
+  <g transform="translate(470, 120)">
+    <rect width="210" height="134" rx="10" fill="#161B22" stroke="#E11D48" stroke-opacity="0.75" stroke-width="1.5" />
+    <rect x="0" y="0" width="210" height="4" rx="2" fill="#E11D48" />
+    <text x="105" y="30" fill="#FDA4AF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5" text-anchor="middle">BACKEND API</text>
+    <text x="105" y="58" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700" text-anchor="middle">Node.js 22 · TS</text>
+    <text x="105" y="82" fill="#8B949E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" text-anchor="middle">JWT Auth · Prisma ORM</text>
+    <rect x="40" y="96" width="130" height="22" rx="5" fill="#0D1117" stroke="#30363D" />
+    <text x="105" y="111" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">:4000 · node</text>
+  </g>
+
+  
+  <g transform="translate(752, 74)">
+    <rect width="286" height="92" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.4" />
+    <rect x="0" y="0" width="286" height="4" rx="2" fill="#3FB950" />
+    <text x="20" y="28" fill="#7EE787" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5">DATABASE</text>
+    <text x="270" y="28" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end">:5432</text>
+    <text x="20" y="54" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">PostgreSQL</text>
+    <text x="20" y="75" fill="#8B949E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Users, projects, specs, diffs &amp; runs</text>
+  </g>
+
+  
+  <g transform="translate(752, 194)">
+    <rect width="286" height="92" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.4" />
+    <rect x="0" y="0" width="286" height="4" rx="2" fill="#F43F5E" />
+    <text x="20" y="28" fill="#FDA4AF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5">QUEUE &amp; CACHE</text>
+    <text x="270" y="28" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end">:6379</text>
+    <text x="20" y="54" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Redis + BullMQ</text>
+    <text x="20" y="75" fill="#8B949E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Async jobs · exponential backoff</text>
+  </g>
+
+  
+  <g transform="translate(752, 326)">
+    <rect width="286" height="98" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.4" />
+    <rect x="0" y="0" width="286" height="4" rx="2" fill="#D29922" />
+    <text x="20" y="28" fill="#E3B341" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1.5">WORKER PROCESS</text>
+    <text x="270" y="28" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end">node</text>
+    <text x="20" y="54" fill="#F0F6FC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Node.js 22 + oasdiff</text>
+    <text x="20" y="76" fill="#8B949E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">OpenAPI diff &amp; compatibility runners</text>
+  </g>
+
+  
+  <line x1="180" y1="187" x2="226" y2="187" stroke="#8B949E" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="203" y="177" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle">:3000</text>
+
+  <line x1="416" y1="187" x2="466" y2="187" stroke="#8B949E" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="441" y="177" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle">/api/v1</text>
+
+  <path d="M 680 156 L 716 156 L 716 120 L 748 120" fill="none" stroke="#3FB950" stroke-width="1.6" marker-end="url(#arrow-green)" />
+  <path d="M 680 218 L 716 218 L 716 240 L 748 240" fill="none" stroke="#F43F5E" stroke-width="1.6" marker-end="url(#arrow-red)" />
+  <text x="716" y="258" fill="#FDA4AF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle">202</text>
+
+  <line x1="895" y1="286" x2="895" y2="322" stroke="#F43F5E" stroke-width="1.6" marker-end="url(#arrow-red)" />
+  <text x="905" y="309" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">consume jobs</text>
+
+  
+  <path d="M 1038 375 L 1076 375 L 1076 120 L 1042 120" fill="none" stroke="#3FB950" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-green)" />
+  <text x="1090" y="248" fill="#7EE787" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" transform="rotate(-90 1090 248)">save findings &amp; status</text>
+
+  
+  <g transform="translate(36, 314)">
+    <rect width="644" height="110" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+    <text x="20" y="26" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1.6">ASYNC JOB LIFECYCLE</text>
+
+    
+    <text x="20" y="57" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">DIFF JOB</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">
+      <rect x="132" y="42" width="76" height="24" rx="5" fill="#0D1117" stroke="#8B949E" />
+      <text x="170" y="58" fill="#C9D1D9">PENDING</text>
+      <text x="220" y="58" fill="#8B949E">→</text>
+      <rect x="232" y="42" width="76" height="24" rx="5" fill="#1F6FEB" fill-opacity="0.2" stroke="#58A6FF" />
+      <text x="270" y="58" fill="#79C0FF">RUNNING</text>
+      <text x="320" y="58" fill="#8B949E">→</text>
+      <rect x="332" y="42" width="90" height="24" rx="5" fill="#238636" fill-opacity="0.22" stroke="#3FB950" />
+      <text x="377" y="58" fill="#7EE787">COMPLETED</text>
+      <text x="434" y="58" fill="#484F58">|</text>
+      <rect x="446" y="42" width="70" height="24" rx="5" fill="#F43F5E" fill-opacity="0.18" stroke="#F43F5E" />
+      <text x="481" y="58" fill="#FDA4AF">FAILED</text>
+    </g>
+
+    
+    <text x="20" y="90" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">COMPAT RUN</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">
+      <rect x="132" y="75" width="76" height="24" rx="5" fill="#0D1117" stroke="#8B949E" />
+      <text x="170" y="91" fill="#C9D1D9">PENDING</text>
+      <text x="220" y="91" fill="#8B949E">→</text>
+      <rect x="232" y="75" width="76" height="24" rx="5" fill="#1F6FEB" fill-opacity="0.2" stroke="#58A6FF" />
+      <text x="270" y="91" fill="#79C0FF">RUNNING</text>
+      <text x="320" y="91" fill="#8B949E">→</text>
+      <rect x="332" y="75" width="72" height="24" rx="5" fill="#238636" fill-opacity="0.22" stroke="#3FB950" />
+      <text x="368" y="91" fill="#7EE787">PASSED</text>
+      <text x="415" y="91" fill="#484F58">|</text>
+      <rect x="426" y="75" width="70" height="24" rx="5" fill="#F43F5E" fill-opacity="0.18" stroke="#F43F5E" />
+      <text x="461" y="91" fill="#FDA4AF">FAILED</text>
+      <text x="507" y="91" fill="#484F58">|</text>
+      <rect x="518" y="75" width="70" height="24" rx="5" fill="#D29922" fill-opacity="0.18" stroke="#D29922" />
+      <text x="553" y="91" fill="#E3B341">ERROR</text>
+    </g>
+  </g>
+</svg>

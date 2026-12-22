@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { resetEnvCache } from '../src/config/env';
 import {
@@ -67,6 +67,13 @@ paths:
         "201":
           description: Created
 `;
+
+vi.mock('bullmq', () => ({
+  Queue: vi.fn().mockImplementation(() => ({
+    add: vi.fn().mockResolvedValue({ id: 'mock-job-id' }),
+    close: vi.fn().mockResolvedValue(undefined),
+  })),
+}));
 
 describe('BullMQ Queue Client', () => {
   it('parses redis:// and rediss:// connection URLs accurately', () => {
@@ -342,7 +349,7 @@ describe('Async 202 Accepted API Endpoints (changes & compatibility)', () => {
       async findSuiteByIdAndApi(sId, aId) {
         return sId === suiteId && aId === apiId ? suite : null;
       },
-      async deleteSuite() {},
+      async deleteSuite() { },
       async findVersionByIdAndApi(vId, aId) {
         return versions.find((v) => v.id === vId && v.apiServiceId === aId) ?? null;
       },
@@ -408,13 +415,13 @@ describe('Async 202 Accepted API Endpoints (changes & compatibility)', () => {
         async add(_name, data) {
           enqueuedDiffs.push(data);
         },
-        async close() {},
+        async close() { },
       }),
       createCompatibilityQueue: () => ({
         async add(_name, data) {
           enqueuedRuns.push(data);
         },
-        async close() {},
+        async close() { },
       }),
     });
 

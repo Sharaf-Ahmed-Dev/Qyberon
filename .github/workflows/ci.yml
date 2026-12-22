@@ -30,6 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install workers dependencies
+        working-directory: workers
+        run: npm ci
+
       - name: Generate Prisma client
         run: npx prisma generate
 

@@ -73,6 +73,10 @@ vi.mock('bullmq', () => ({
     add: vi.fn().mockResolvedValue({ id: 'mock-job-id' }),
     close: vi.fn().mockResolvedValue(undefined),
   })),
+  Worker: vi.fn().mockImplementation(() => ({
+    on: vi.fn(),
+    close: vi.fn().mockResolvedValue(undefined),
+  })),
 }));
 
 describe('BullMQ Queue Client', () => {

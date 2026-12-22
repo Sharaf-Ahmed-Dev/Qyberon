@@ -92,10 +92,10 @@ Compatibility Run Job
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | Next.js `15.5.29` · React · TypeScript · Tailwind CSS |
-| **Backend** | Node.js `22` · TypeScript · Prisma ORM · JWT · `oasdiff` |
-| **Workers** | Node.js `22` · TypeScript · BullMQ · `yaml` · `oasdiff` |
+| **Backend** | Node.js `22` · Express `4` · TypeScript `5.7` · Prisma `6` · Zod · JWT · bcryptjs · Helmet · `oasdiff` |
+| **Workers** | Node.js `22` · TypeScript · BullMQ `5` · `yaml` · `oasdiff` |
 | **Data & Queue** | PostgreSQL · Redis |
-| **Testing & CI** | Vitest · GitHub Actions |
+| **Testing & CI** | Vitest `3` · Supertest `7` · GitHub Actions |
 | **Infrastructure** | Docker · Docker Compose (`node:22-alpine`) |
 
 ## Project Structure

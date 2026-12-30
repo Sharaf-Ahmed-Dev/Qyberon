@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { resetEnvCache } from '../src/config/env';
 import { OasdiffRunner, RawOasdiffFinding } from '../src/modules/changes/oasdiff.runner';
@@ -488,5 +488,86 @@ describe('CI/CD API Keys & Gate Check (/api/v1/projects/:projectId/cicd & /api/v
       .set('Authorization', `Bearer ${userBToken}`);
     expect(crossUserManage.status).toBe(404);
     expect(crossUserManage.body.error.code).toBe('PROJECT_NOT_FOUND');
+  });
+
+  it('logs onCiEvent dispatch errors with context without failing the CI check response', async () => {
+    const { repo } = createInMemoryCicdRepository({
+      ownedApis: [{ projectId: projectAId, ownerId: userAId, apiId: apiAId }],
+      versions: [baselineVersion],
+      subscriptionsByApi: { [apiAId]: subscriptionsForApiA },
+      suitesByApi: { [apiAId]: suitesForApiA },
+    });
+
+    const failingService = createCicdService({
+      cicdRepository: repo,
+      oasdiffRunner: {
+        async runDiff() {
+          return [
+            {
+              changeType: 'api-path-removed',
+              severity: 'BREAKING',
+              endpointPath: '/orders',
+              httpMethod: 'DELETE',
+              description: 'DELETE /orders was removed',
+              level: 3,
+            },
+          ];
+        },
+      },
+      onCiEvent: async (_projectId, eventType) => {
+        throw new Error(`Webhook dispatch failed for ${eventType}`);
+      },
+    });
+
+    const localApp = createApp({ cicdService: failingService });
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const keyRes = await request(localApp)
+        .post(`/api/v1/projects/${projectAId}/cicd/keys`)
+        .set('Authorization', `Bearer ${userAToken}`)
+        .send({ name: 'Error Log Key' });
+      const rawKey = keyRes.body.rawKey as string;
+
+      const failRes = await request(localApp)
+        .post('/api/v1/cicd/check')
+        .set('X-API-Key', rawKey)
+        .send({
+          apiServiceId: apiAId,
+          specFormat: 'YAML',
+          rawSpecContent: CANDIDATE_SPEC_YAML,
+        });
+
+      expect(failRes.status).toBe(422);
+      expect(failRes.body.decision).toBe('FAIL');
+
+      expect(consoleErrorSpy).toHaveBeenCalledTimes(2);
+
+      const firstLog = JSON.parse(String(consoleErrorSpy.mock.calls[0]?.[0])) as Record<
+        string,
+        unknown
+      >;
+      const secondLog = JSON.parse(String(consoleErrorSpy.mock.calls[1]?.[0])) as Record<
+        string,
+        unknown
+      >;
+
+      expect(firstLog).toMatchObject({
+        level: 'error',
+        projectId: projectAId,
+        eventType: 'BREAKING_CHANGE',
+        checkRunId: failRes.body.checkRunId,
+        error: 'Webhook dispatch failed for BREAKING_CHANGE',
+      });
+      expect(secondLog).toMatchObject({
+        level: 'error',
+        projectId: projectAId,
+        eventType: 'COMPATIBILITY_FAILED',
+        checkRunId: failRes.body.checkRunId,
+        error: 'Webhook dispatch failed for COMPATIBILITY_FAILED',
+      });
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

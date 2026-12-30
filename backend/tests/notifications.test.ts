@@ -282,4 +282,32 @@ describe('Notifications routes (/api/v1/projects/:projectId/notifications)', () 
     expect(crossUser.status).toBe(404);
     expect(crossUser.body.error.code).toBe('PROJECT_NOT_FOUND');
   });
+
+  it('defaults isActive to true when omitted and preserves explicit isActive: false', async () => {
+    const directService = createNotificationsService({
+      notificationsRepository: createInMemoryNotificationsRepository([
+        { id: projectAId, ownerId: userAId },
+      ]),
+      ssrfOptions: { allowHttp: true, dnsLookup: publicDnsLookup },
+    });
+
+    const createdDefault = await directService.createChannel(userAId, projectAId, {
+      name: 'Direct Default Channel',
+      webhookUrl: 'https://hooks.example.com/services/default',
+      eventTypes: ['BREAKING_CHANGE'],
+    });
+    expect(createdDefault.isActive).toBe(true);
+
+    const disabledRes = await request(app)
+      .post(`/api/v1/projects/${projectAId}/notifications/channels`)
+      .set('Authorization', `Bearer ${userAToken}`)
+      .send({
+        name: 'Disabled Channel',
+        webhookUrl: 'https://hooks.example.com/services/disabled',
+        eventTypes: ['MONITOR_DOWN'],
+        isActive: false,
+      });
+    expect(disabledRes.status).toBe(201);
+    expect(disabledRes.body.channel.isActive).toBe(false);
+  });
 });

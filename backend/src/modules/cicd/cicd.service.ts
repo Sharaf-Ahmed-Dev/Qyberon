@@ -187,6 +187,29 @@ function getHighestSeverity(severities: FindingSeverityName[]): FindingSeverityN
   return 'INFO';
 }
 
+function logCiEventDispatchError(
+  projectId: string,
+  eventType: Extract<NotificationEventType, 'BREAKING_CHANGE' | 'COMPATIBILITY_FAILED'>,
+  checkRunId: string,
+  err: unknown
+): void {
+  const errorMessage = err instanceof Error ? err.message : String(err);
+  const errorStack = err instanceof Error ? err.stack : undefined;
+
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      message: 'Failed to dispatch CI/CD notification event',
+      projectId,
+      eventType,
+      checkRunId,
+      error: errorMessage,
+      ...(errorStack ? { stack: errorStack } : {}),
+      timestamp: new Date().toISOString(),
+    })
+  );
+}
+
 function matchFindingsToConsumers(
   findings: RawOasdiffFinding[],
   subscriptions: ApiSubscriptionRecord[]
@@ -631,7 +654,9 @@ export function createCicdService(dependencies: CicdServiceDependencies = {}): C
             breakingCount,
             impactedConsumersCount: impactedConsumers.length,
             gitContext: input.gitContext ?? null,
-          }).catch(() => undefined);
+          }).catch((err: unknown) => {
+            logCiEventDispatchError(projectId, 'BREAKING_CHANGE', checkRun.id, err);
+          });
         }
 
         if (suitesFailed > 0) {
@@ -640,7 +665,9 @@ export function createCicdService(dependencies: CicdServiceDependencies = {}): C
             apiServiceId: input.apiServiceId,
             suitesFailed,
             gitContext: input.gitContext ?? null,
-          }).catch(() => undefined);
+          }).catch((err: unknown) => {
+            logCiEventDispatchError(projectId, 'COMPATIBILITY_FAILED', checkRun.id, err);
+          });
         }
       }
 

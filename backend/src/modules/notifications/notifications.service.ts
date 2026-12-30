@@ -78,11 +78,18 @@ export interface NotificationsRepository {
   findAllDeliveriesByProject(projectId: string): Promise<NotificationDeliveryRecord[]>;
 }
 
+export type CreateNotificationChannelServiceInput = Omit<
+  CreateNotificationChannelInput,
+  'isActive'
+> & {
+  isActive?: boolean;
+};
+
 export interface NotificationsService {
   createChannel(
     userId: string,
     projectId: string,
-    input: CreateNotificationChannelInput
+    input: CreateNotificationChannelServiceInput
   ): Promise<NotificationChannelRecord>;
   listChannels(userId: string, projectId: string): Promise<NotificationChannelRecord[]>;
   deleteChannel(userId: string, projectId: string, channelId: string): Promise<void>;
@@ -278,7 +285,7 @@ export function createNotificationsService(
     async createChannel(
       userId: string,
       projectId: string,
-      input: CreateNotificationChannelInput
+      input: CreateNotificationChannelServiceInput
     ): Promise<NotificationChannelRecord> {
       await ensureProjectAccess(userId, projectId);
       await validateSafeOutboundUrl(input.webhookUrl, ssrfOptions);
@@ -298,7 +305,7 @@ export function createNotificationsService(
           name: input.name,
           webhookUrl: input.webhookUrl,
           eventTypes: input.eventTypes,
-          isActive: input.isActive,
+          isActive: input.isActive ?? true,
         });
       } catch (err: unknown) {
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {

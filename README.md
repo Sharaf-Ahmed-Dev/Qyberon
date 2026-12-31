@@ -270,12 +270,12 @@ Every push and pull request targeting `main` runs `.github/workflows/ci.yml`:
 | **Frontend** | Installs dependencies, runs TypeScript typecheck, and compiles the Next.js production bundle |
 | **Docker Compose** | Validates Compose configuration syntax via `docker compose config -q` |
 
-## Engineering Notes
+## How It Works
 
-- **Multi-Stage Hardened Builds:** Application services use multi-stage `node:22-alpine` Dockerfiles with non-root runtime users (`node` and `nextjs`) and dependency-aware startup healthchecks (`postgres` and `redis` → `backend` → `frontend`).
-- **Deterministic Queue Mocking in Tests:** `backend/vitest.config.ts` aliases `bullmq` to `backend/tests/mocks/bullmq.ts` so both backend queue tests and worker processor tests run without a live Redis instance.
-- **Explicit Failure Semantics:** Async endpoints return `503 WORKERS_DISABLED` when workers are turned off rather than leaving jobs stranded in `PENDING`, and `oasdiff` execution failures transition comparisons to `FAILED` with recorded error messages.
-- **Secret Hygiene:** Local `.env` files remain untracked; Compose fails fast at interpolation time if `JWT_SECRET` is omitted.
+- **Docker Setup:** All services use multi-stage `node:22-alpine` images running as non-root users (`node` and `nextjs`). Startup order is enforced with healthchecks (`postgres` and `redis` → `backend` → `frontend`).
+- **Testing Without Redis:** `backend/vitest.config.ts` swaps out `bullmq` for a mock (`backend/tests/mocks/bullmq.ts`), so queue and worker tests run locally and in CI without needing Redis running.
+- **Handling Failures:** Async endpoints return `503 WORKERS_DISABLED` if workers are turned off instead of leaving jobs stuck in `PENDING`. If `oasdiff` fails, the comparison is marked `FAILED` with the error saved.
+- **Environment Safety:** `.env` files are gitignored, and Docker Compose stops immediately on startup if `JWT_SECRET` isn't set.
 
 ---
 

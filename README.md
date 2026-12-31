@@ -9,6 +9,7 @@
 <br /><br />
 
 [![CI](https://github.com/Sharaf-Ahmed-Dev/Qyberon/actions/workflows/ci.yml/badge.svg)](https://github.com/Sharaf-Ahmed-Dev/Qyberon/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-qyberon--frontend.vercel.app-0F172A?style=flat-square&logo=vercel&logoColor=white&labelColor=1E293B)](https://qyberon-frontend.vercel.app)
 ![Next.js](https://img.shields.io/badge/Next.js-15.5-0F172A?style=flat-square&logo=nextdotjs&logoColor=white&labelColor=1E293B)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Full_Stack-0F172A?style=flat-square&logo=typescript&logoColor=3B82F6&labelColor=1E293B)
 ![Node.js](https://img.shields.io/badge/Node.js-22-0F172A?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1E293B)
@@ -17,6 +18,7 @@
 ![Docker](https://img.shields.io/badge/Docker-5_Services-0F172A?style=flat-square&logo=docker&logoColor=3B82F6&labelColor=1E293B)
 
 <p>
+  <a href="#live-deployment">Live Demo</a> ·
   <a href="#overview">Overview</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#async-job-lifecycle">Job Lifecycle</a> ·
@@ -28,6 +30,16 @@
 </div>
 
 ---
+
+## Live Deployment
+
+| Service | Host | Live URL |
+| --- | --- | --- |
+| **Frontend (Next.js)** | Vercel | [qyberon-frontend.vercel.app](https://qyberon-frontend.vercel.app) |
+| **Backend API (Express)** | Vercel | [qyberon-backend.vercel.app/api/v1/health](https://qyberon-backend.vercel.app/api/v1/health) |
+| **Database Health** | Neon PostgreSQL | [qyberon-backend.vercel.app/api/v1/health/db](https://qyberon-backend.vercel.app/api/v1/health/db) |
+
+> **Note:** The cloud deployment runs the web app, REST API, and Neon PostgreSQL database. Background BullMQ workers run in the Docker Compose / self-hosted stack.
 
 ## Overview
 
